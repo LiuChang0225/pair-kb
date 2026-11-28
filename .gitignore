@@ -1,0 +1,14 @@
+# Local runtime, datasets, credentials (future implementation)
+.env
+.env.*
+!.env.example
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+/data/
+/runtime/
+/datasets/private/
+/secrets/
+.DS_Store
