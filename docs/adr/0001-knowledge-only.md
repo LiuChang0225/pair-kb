@@ -23,3 +23,7 @@ C. 完全重写知识引擎：自由度高，但重复实现成本及风险高�
 ## Consequences
 
 必须先验证 Lite 三引擎真实兼容性、SQLite migrations、APOC、任务恢复、模型接口与依赖图。新增跨数据库一致性、权限及 UI 工作。若 Lite 组合受限，保留产品目标并调整实现方式，不能静默裁掉 GraphRAG 或伪造已实现。
+
+## v0.3 extension
+
+[ADR-0002](0002-shared-daemon.md) extends this decision: PAIR Knowledge is the primary Cordis plugin, while the Core must be independently runnable and shared by authorized external agents. The model gateway is optional; the standalone Core owns model capability/configuration and supports independent providers. The three-engine requirements of this ADR are unchanged.

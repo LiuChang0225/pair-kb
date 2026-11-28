@@ -1,52 +1,180 @@
-# PAIR Knowledge (pairkb)
+# PAIR KB · PAIR Knowledge
 
+> **Build knowledge once. Use it with any agent.**  
 > One Knowledge Space for Humans and Agents.
 
-PAIR Harness 的原生知识基础设施。基于 WeKnora Lite 的知识处理能力，融合 RAG、LLM Wiki、Neo4j Knowledge Graph / GraphRAG，为人类与 PAIR Agent 提供统一、可追溯、持续成长的知识空间。
+PAIR Knowledge 是 PAIR Harness 的原生知识工作台，以 **Cordis 原生插件** 作为首要产品形态。PAIR KB 是独立、可在本地启动的知识服务，为 PAIR、Codex、GitHub Copilot 及其他兼容 Agent 提供同一份可持续维护的知识资产。
 
-**状态：产品与技术需求基线 v0.2（2026-11-28），尚未实现或完成部署测试。**
+基于 [Tencent WeKnora](https://github.com/Tencent/WeKnora) 的成熟知识技术，保留 RAG、LLM Wiki、Neo4j Knowledge Graph / GraphRAG，去除重复的通用 Agent Runtime、Chat、Session、Skill 管理、Sandbox 和独立应用平台。
 
-## 产品目标
+**项目状态：产品与技术规格 v0.3 · 2026-11-28。当前仓库是需求基线，尚无可运行版本。以下架构图和命令均为目标设计。**
 
-- 一次摄入原始资料，生成三种知识表达：原文检索索引、跨文档 Wiki、实体关系图谱。
-- 保留 WeKnora 的知识引擎，去除重复的通用 Agent Runtime、Chat、Session、Skill、Sandbox、浏览器及独立应用界面。
-- PAIR Agent 直接调用知识工具；PAIR 原生 UI 支持 Library、Wiki、Graph、Search、Sources、Jobs、Settings。
-- 统一文档版本、Chunk、Wiki 页面、实体、关系与证据，支持跨视图跳转、增量更新和 Agent 知识写回。
-- 默认轻量、本地优先；Neo4j 属于核心能力，企业部署后续扩展。
+## 产品形态
+
+| 形态 | 面向用户 | 交付 |
+|---|---|---|
+| **PAIR Knowledge**（首要产品） | PAIR 用户 | Cordis Plugin、原生 Library / Wiki / Graph / Search / Integrations、Agent Tools |
+| **PAIR KB**（独立本地服务） | Codex、GitHub Copilot、其他 Agent | 本地 Daemon、CLI、MCP、Skill、REST API |
+| PAIR KB Server（后续） | 企业与团队 | 远程共享知识库、Connector、ACL、集中部署 |
+
+一个知识内核，多种客户端；PAIR 插件并非知识内核的运行前提。同一 OS 用户、同一 Profile 下默认共用一个 Daemon 和同一数据空间，客户端仍需各自授权。
+
+## 系统架构
 
 ```mermaid
-flowchart TD
-    UI[PAIR Native Knowledge Workspace] --> API[Knowledge Provider]
-    A[PAIR Agent / Tools] --> API
-    API --> R[RAG]
-    API --> W[LLM Wiki]
-    API --> G[Neo4j / GraphRAG]
-    R --> E[Unified Knowledge & Evidence]
-    W --> E
-    G --> E
-    E --> I[Parser / Chunking / Ingestion / Jobs]
-    I --> S[Raw Sources]
+flowchart TB
+    subgraph HOST["PAIR · primary product"]
+        UI["Knowledge Workspace"]
+        AG["PAIR Agent / Skills"]
+        CP["Cordis Knowledge Plugin"]
+        UI --> CP
+        AG --> CP
+    end
+    subgraph EXT["External agents"]
+        CX["Codex"]
+        CO["GitHub Copilot"]
+        OT["Other MCP / CLI clients"]
+    end
+    CX --> MC["MCP Bridge"]
+    CO --> MC
+    OT --> MC
+    OT --> CLI["CLI"]
+    CP --> SDK["TypeScript SDK"]
+    SDK --> API
+    MC --> API
+    CLI --> API
+    subgraph KB["PAIR KB · shared local daemon"]
+        API["Knowledge API v1 · Auth / Scope / Capability"]
+        API --> R["RAG"]
+        API --> W["LLM Wiki"]
+        API --> G["Knowledge Graph / GraphRAG"]
+        R --> E["Unified knowledge and evidence"]
+        W --> E
+        G --> E
+        E --> IN["Ingestion · Version · Jobs · Recovery"]
+        R --> MODEL["Model capability adapter"]
+        W --> MODEL
+        G --> MODEL
+        E --> SQ["SQLite · FTS5 · sqlite-vec"]
+        E --> N["Neo4j"]
+        IN --> F["Raw files / connectors / parser"]
+    end
+    MODEL --> MP["Standalone providers"]
+    MODEL --> PG["Optional PAIR Gateway"]
+    classDef pair fill:#dbe4ff,stroke:#6178c4,color:#172554
+    classDef engine fill:#dbeafe,stroke:#4782c5,color:#17365b
+    classDef storage fill:#e5f2eb,stroke:#669a83,color:#184134
+    class UI,AG,CP,SDK pair
+    class API,R,W,G,E,IN,MODEL engine
+    class SQ,N,F storage
 ```
 
-## 文档导航
+[查看完整架构图集：产品形态、共享 Daemon、Cordis 插件、模型路由、知识摄入、Profile、分发与多客户端](docs/13-architecture-diagrams.md)。
+
+## 三大核心知识引擎
+
+| RAG · Find | LLM Wiki · Understand | GraphRAG · Connect |
+|---|---|---|
+| 全文、语义、混合检索、重排、原文证据 | 跨文档知识编译、Markdown、目录、Index、WikiLink、Backlinks、版本 | Neo4j 实体关系、图谱检索、证据关联、Canonical Entity、受控关系探索 |
+
+三引擎共享原始资料、版本、Chunk 和证据；Wiki Graph 是页面链接图，不等于 Neo4j Entity Graph。PAIR 在二者之外新增 Evidence Graph，实现来源、知识页面和实体关系的双向联动。
+
+```mermaid
+flowchart LR
+    S["Raw sources"] --> P["Parse once / chunk / version"]
+    P --> R["RAG index"]
+    P --> W["Wiki pages + links"]
+    P --> G["Neo4j entities + relations"]
+    R --> E["Shared evidence IDs"]
+    W --> E
+    G --> E
+    E --> X["Human & Agent workspace"]
+```
+
+## 计划中的使用方式
+
+**PAIR 用户**：安装 Knowledge Cordis 插件，选择或初始化 Profile、配置模型与 Neo4j、导入资料；在 PAIR Knowledge 浏览 Wiki、Graph、来源证据，并在 Agent 对话中选择知识范围。插件复用已有 daemon，不重复安装、建库或启动数据库。
+
+**外部 Agent 用户**：独立安装 PAIR KB 后，通过 CLI 初始化、启动、诊断及管理知识，再注册 MCP 或加载 Knowledge Skill。以下是规划命令，当前尚不可执行：
+
+```bash
+pairkb init
+pairkb doctor
+pairkb start
+pairkb kb list --json
+pairkb ingest ./design-spec.pdf --kb engineering --json
+pairkb search "Air Gap" --kb engineering --json
+pairkb wiki index --kb engineering --json
+pairkb graph neighbors "Air Gap" --kb engineering --json
+pairkb mcp stdio --profile default
+```
+
+Codex 目标接入示例（安装二进制并完成客户端授权后）：
+
+```bash
+codex mcp add pairkb -- pairkb mcp stdio
+```
+
+Copilot 和其他 Agent 通过对应版本的 MCP 配置注册同一 stdio server，或使用 Streamable HTTP / CLI；详细说明及授权边界见 [Agent Integration](docs/12-agent-integration.md)。知识服务的模型凭证独立配置或经授权复用 PAIR Gateway，不默认继承 Codex/Copilot 订阅额度。
+
+## 目标代码组织
+
+```text
+pair-kb/
+  engine/                         # WeKnora-derived Go Core / daemon / API / CLI / MCP
+  packages/
+    cordis-plugin-knowledge/      # PAIR 原生插件
+    knowledge-sdk/                # TypeScript API client
+    knowledge-ui/                 # 原生工作台组件
+  skills/pair-knowledge/           # 通用 Agent 知识使用策略
+  integrations/                   # Codex / Copilot / generic MCP
+  packaging/                      # macOS / Windows / Linux
+  tests/                          # 真实三引擎、多客户端及回归测试
+  docs/
+  AGENTS.md
+```
+
+以上是目标布局；现有 Go 上游包结构及 internal 访问边界应保留，不为实现此树强行重写源码。
+
+## 产品与开发文档
 
 | 文档 | 内容 |
 |---|---|
-| [产品规格](docs/01-product-spec.md) | 目标、边界、核心功能、知识生命周期、用户场景 |
-| [WeKnora 继承与改造矩阵](docs/02-upstream-capability-matrix.md) | Lite 原生、上游已有、适配、新开发、移除及验证计划 |
-| [技术架构与实施方案](docs/03-architecture.md) | Knowledge-only build、源码地图、模型、任务、部署、数据库与一致性 |
-| [统一知识模型与三引擎](docs/04-knowledge-engines.md) | RAG、Wiki 编译、Neo4j、Canonical Entity、Ontology、Evidence |
-| [PAIR 接口与 Agent 集成](docs/05-provider-api.md) | Provider、API、工具、原文引用及写回 |
-| [UI/UX 规格](docs/06-ui-ux.md) | 信息架构、逐页设计、布局线框、交互与状态 |
-| [开发路线图与验收](docs/07-roadmap-acceptance.md) | WP0–WP6、版本验收、回归、真实测试要求 |
-| [上游参考与待验证清单](docs/08-references.md) | 版本固定、源码/API/文档依据及未验证风险 |
-| [架构决策 ADR](docs/adr/0001-knowledge-only.md) | 关键产品与架构决策 |
-| [AGENTS.md](AGENTS.md) | 未来开发 Agent 的工作规则与验收约束 |
+| [01 Product Specification](docs/01-product-spec.md) | 产品目标与需求编号 |
+| [02 Upstream Capability Matrix](docs/02-upstream-capability-matrix.md) | WeKnora Lite 能力、复用与改造范围 |
+| [03 Architecture](docs/03-architecture.md) | Knowledge-only 内核、部署及数据一致性 |
+| [04 Knowledge Engines](docs/04-knowledge-engines.md) | RAG、Wiki、Neo4j、统一实体及证据 |
+| [05 Provider API](docs/05-provider-api.md) | API、工具及 PAIR 接入 |
+| [06 UI / UX](docs/06-ui-ux.md) | 原生界面、线框及交互 |
+| [07 Roadmap & Acceptance](docs/07-roadmap-acceptance.md) | WP0–WP6、验收与真实回归 |
+| [08 References](docs/08-references.md) | 上游版本、源码、API 及待验证 |
+| [09 Product Modes](docs/09-product-modes.md) | 双产品形态、Monorepo、安装与分发 |
+| [10 Cordis Plugin](docs/10-cordis-plugin-spec.md) | 宿主集成、生命周期、UI、模型、工具 |
+| [11 Daemon Lifecycle](docs/11-daemon-lifecycle.md) | 本地共享服务、Profile、并发、恢复、凭证 |
+| [12 Agent Integration](docs/12-agent-integration.md) | MCP、CLI、REST、SDK 与 Skill |
+| [13 Architecture Diagrams](docs/13-architecture-diagrams.md) | 全套 Mermaid 架构图及序列图 |
+| [ADR 0001](docs/adr/0001-knowledge-only.md) / [ADR 0002](docs/adr/0002-shared-daemon.md) | 内核与共享服务决策 |
+| [AGENTS.md](AGENTS.md) | 开发 Agent 约束 |
 
-## 当前阶段
+## Roadmap
 
-仅建立产品目标和需求。不包含可运行代码、已验证功能、伪造截图或真实工程数据。
+| 工作包 | 验收目标 |
+|---|---|
+| WP0 | 实测 WeKnora Lite + SQLite + Wiki + Neo4j，锁定版本与 API |
+| WP1 | Standalone Core：API、CLI、Daemon、Profile、独立模型 |
+| WP2 | Universal Agent：MCP STDIO、HTTP、Skill、真实 Codex/Copilot 验收 |
+| WP3 | PAIR Native：Cordis 插件、完整工作台、Project 与权限 |
+| WP4 | Unified Multi-client Knowledge：三引擎联动、实体、证据、增量及写回 |
+| WP5 | Packaging & Release：跨平台安装、版本兼容、升级、恢复 |
+| WP6 | Enterprise：远程共享服务、企业 Connector、工程知识 |
 
-下一里程碑：WP0，实际验证 WeKnora Lite + Wiki + Neo4j 的组合能力，固定真实 commit、编译参数、API 契约和回归样本，然后启动 Knowledge-only Core 实施。
+WP0 是真实技术验证前置条件。独立运行的协议与数据边界先建立；PAIR 首要产品的 UI 和插件宿主契约可并行设计，不能被独立版开发降为附加功能。
 
-上游参考：[Tencent/WeKnora](https://github.com/Tencent/WeKnora)。本项目许可证尚未选定；后续复用上游代码时必须保留其适用许可证和版权声明。
+## 工程原则与状态
+
+- 单一知识业务内核，单一通用 Agent Runtime（PAIR 自身；独立 KB 不含 Agent Runtime）。
+- Neo4j 是核心图谱能力；不是 Wiki Graph 的可视化依赖。不可因 Lite 兼容性尚未验证而静默裁掉。
+- 原始文档及版本不可变，所有派生知识应可追溯；图谱推断与原文陈述、人工确认区分。
+- 真实部署、模型、检索、Wiki、Neo4j 和多客户端测试优先；禁止将 mock 或 UI 示例视为已交付。
+
+当前仅有文档及设计，尚未编译、运行或完成插件接入。WeKnora Lite 的组合兼容性、现有 PAIR Cordis 宿主 API、外部 Agent 具体版本的注册方式及平台打包均待验证。上游许可证须保留；本项目许可证尚未选定。

@@ -41,3 +41,17 @@
 | ACL、迁移、资源与恢复 | 待填 | 待验证 | — | Pending |
 
 所有新路径、Provider、UI、Canonical Entity、Evidence Graph、工程 Ontology、Markdown Vault、服务生命周期及工作包均是目标设计。尚未执行编译、部署、Neo4j 联调、Parser Benchmark 或完整依赖审计。若上游 API/路径改变，应基于固定 commit 的源码和实测更新，不得补造证据。
+
+## v0.3 宿主与外部 Agent 参考
+
+以下为官方入口及实施核验指引；本次 GitHub 文档更新未重新验证具体客户端版本、命令或 Cordis host API。
+
+| ID | 参考 | 验证内容 |
+|---|---|---|
+| R16 | [Cordis project](https://github.com/cordiverse/cordis) | 插件生命周期及依赖注入；实际 PAIR host manifest/注册契约需读取用户项目源码 |
+| R17 | [Codex MCP documentation](https://developers.openai.com/codex/mcp) | stdio/HTTP、客户端配置和实际命令 |
+| R18 | [GitHub Copilot documentation](https://docs.github.com/en/copilot) | 对应 Copilot CLI/IDE 版本的 MCP 配置及注册 |
+| R19 | [Model Context Protocol specification](https://modelcontextprotocol.io/specification) | STDIO、Streamable HTTP、tools、transport/auth |
+| R20 | [Agent Skills specification](https://agentskills.io/specification) | SKILL.md 和资源组织；实际客户端加载方式需验证 |
+
+补充验证记录：PAIR Cordis host API、平台服务进程/锁、MCP 客户端实际版本和握手、Standalone Model Provider、Profile/Neo4j 隔离、客户端授权、并发及退出、跨平台打包。所有 `pairkb` 命令、SDK/插件包名和 facade 均为设计接口，未实现。

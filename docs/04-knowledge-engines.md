@@ -130,3 +130,7 @@ erDiagram
 ## 6. Unified Explorer
 
 Wiki Graph（页面链接）/ Entity Graph（语义关系）/ Evidence Graph（页面、实体、关系、文档、Chunk 与证据）的三个观察视角。点击 Wiki Page 可打开关联实体、查看原文；选中实体/关系可浏览 Wiki 及证据；源文档可反查派生知识。Evidence Graph 及跨视图联动属于 PAIR 新开发，详见 UI 规格。
+
+## 7. 多客户端共享（v0.3）
+
+同一 Profile 中的 RAG/Wiki/Graph、Evidence、索引及知识任务由共享 Daemon 管理；任何客户端均不直接打开 SQLite/Neo4j 数据。不同客户端的读/写提案/管理授权、KB 范围与来源 ACL 独立执行。独立模型与可选 PAIR Gateway 共享能力接口及模型/索引版本；跨客户端访问不允许未经授权的 Provider 切换。详见 [Daemon Lifecycle](11-daemon-lifecycle.md)。

@@ -15,7 +15,7 @@ Skills / Plugins  |                    |                        | History
 Models / Settings |                    |                        | Review
 ```
 
-主导航：Overview、Library、Wiki、Graph、Search；Sources、Jobs、Settings 为次级入口。初始进入 Knowledge Hub，选择 KB 后进入 Knowledge Workspace。顶部全局搜索、KB 切换、导入、新建、服务状态；底部可显示 KB Core/SQLite/Neo4j 实际健康状态。键盘、焦点、可访问性、响应式折叠侧栏与分屏作为 UI 基本要求。
+主导航：Overview、Library、Wiki、Graph、Search；Sources、Jobs、Integrations、Settings 为次级入口。初始进入 Knowledge Hub，选择 KB 后进入 Knowledge Workspace。顶部全局搜索、KB 切换、导入、新建、服务状态；底部可显示 KB Core/SQLite/Neo4j 实际健康状态。键盘、焦点、可访问性、响应式折叠侧栏与分屏作为 UI 基本要求。
 
 ## 2. Knowledge Hub / Overview
 
@@ -108,3 +108,29 @@ Advanced / Retrieval Lab：横向对比 Keyword、Vector、Hybrid、Rerank、Wik
 ## 9. UI 验收
 
 真实服务驱动各页：新建→导入→查看阶段→原文→Wiki→Entity→Evidence→原文；搜索三引擎并对比真实结果；Neo4j 停机时 Graph 不可用而 RAG/Wiki 正常；更新来源后展示新版本及变化；审阅写回；权限拒绝；空/错误/加载状态。交互按钮必须真实工作，不将低保真原型、虚构图谱或静态图当交付。
+
+## 10. Integrations — 外部 Agent 接入管理（v0.3）
+
+```text
+Knowledge / Integrations                    [Profile: default]
+┌─────────────────────────────────────────────────────────────┐
+│ Local Knowledge Service · endpoint / version / instance ID │
+│ RAG: actual state | Wiki: actual state | Graph: actual state│
+│ [Doctor] [Service settings] [View jobs]                     │
+├─────────────────┬───────────────────────────────────────────┤
+│ Clients         │ Client: Codex                             │
+│ PAIR (native)   │ Profile / allowed knowledge bases        │
+│ Codex           │ Access: Read | Read + Propose | Admin*   │
+│ GitHub Copilot  │ MCP transport: stdio / remote HTTP       │
+│ Other Agent     │ Setup command / configuration            │
+│ + Register      │ [Copy config] [Test connection] [Revoke] │
+│                 │ Skill installation / last actual activity│
+└─────────────────┴───────────────────────────────────────────┘
+* Admin is separately authorized and never the default.
+```
+
+服务状态：实际 Core/daemon、版本、Profile、API、MCP、RAG/Wiki/Neo4j、模型与 Parser 可用性，附错误及诊断。外部客户端：选择 Codex / GitHub Copilot / Generic MCP / CLI，登记、授权知识库及权限；生成实际匹配 Profile/grant 的配置（不展示明文长期密钥）、复制及测试。支持撤销、轮换、最近真实连接/调用记录与 Skill 指引。不能把复制命令或静态客户端图标当作连接成功，也不能让权限 UI 与后端实际授权不一致。
+
+安装/启用插件时检查已有服务与数据目录；Core 版本不兼容时明确升级路径，显示其他连接与正在处理任务；停用插件不停止其他客户端。模型配置支持 Standalone / PAIR Gateway 两种来源，宿主关闭后明确能力变化，不静默切换。
+
+附加验收：在无 PAIR 时启动外部 Agent 并导入；打开 PAIR 后显示同一知识库及真实服务实例；外部 Agent 提案在 UI 可审阅；关闭 PAIR 后外部 Agent 仍可访问；撤销 grant 后立即或按明确协议失效；独立模型、Neo4j 及 Profile 隔离验证。

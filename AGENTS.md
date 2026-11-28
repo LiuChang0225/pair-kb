@@ -2,7 +2,7 @@
 
 ## 必读
 
-从 README.md 进入 docs/01–08，先阅读与任务相关的产品规格、上游矩阵、技术架构及验收标准。ADR 记录已经确定的产品方向。
+从 README.md 进入 docs/01–13，先阅读与任务相关的产品规格、上游矩阵、技术架构及验收标准。ADR 记录已经确定的产品方向。
 
 ## 不可偏离的目标
 
@@ -22,3 +22,13 @@
 - 改动后执行适用的单元测试、真实服务集成测试、UI 验收与故障注入；明确环境限制和未测试事项。
 - 上游未验证的路径与 API 是实施候选，不是保证可用的接口。先读取固定版本源码和实际响应。
 - 原文、Wiki、实体、关系及证据的权限要一致；禁止不受控的 Cypher 查询。
+
+## v0.3 双产品形态约束
+
+- PAIR Knowledge 的第一产品形态是 Cordis 原生插件。先读取实际 PAIR host 契约，插件安装、启用、使用、停用和卸载必须真实验收。
+- PAIR KB Core 同时是独立知识服务，不依赖 PAIR/Cordis/DSH/其他 Agent Runtime。独立安装后能实际运行三个引擎。
+- API、CLI、MCP 和 Cordis SDK 共享一个知识业务层。每 OS 用户、Data Home、Profile 默认一份 Daemon；并发启动加锁并验证身份，客户端退出不能终止其他客户端或任务。
+- Model Gateway 是可选适配器，不是独立 Core 的硬依赖。支持 Standalone Provider；不得静默切换模型或假定共享 Codex/Copilot 订阅额度。
+- Profile 隔离和客户端 grant 是独立权限边界。禁止以 Loopback、Skill 或 UI 选择代替服务端授权。
+- 所有独立安装/MCP/CLI/Cordis 示例均是设计目标，必须在 WP1–WP5 进行实际验证；不得声称目前可以执行这些命令。
+- 架构图使用 [docs/13-architecture-diagrams.md](docs/13-architecture-diagrams.md)，修改架构时同步 README、相关规格和 ADR。以 WP0 真实能力矩阵为依据，不无故裁掉三引擎或强行重写。

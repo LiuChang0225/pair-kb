@@ -79,3 +79,7 @@ Agent 可以提交分析、报告、经验、设计规则、综合页、对比�
 ## 7. 访问控制
 
 服务端检查用户/服务主体、KB 和源 ACL；对 Wiki/Graph 派生内容执行权限过滤。受控 API Token，不关闭鉴权。输出结构与权限必须对 Local 和 Enterprise 一致。MCP Server 可作为对外发布同一知识能力的适配层，不是第二个 Agent。
+
+## 8. v0.3 统一多客户端协议
+
+Provider 是所有接入的稳定业务协议，不仅用于 PAIR：Cordis SDK、CLI、MCP STDIO Bridge、Streamable HTTP 和远程 REST 使用同一 API / schema / 服务端授权。每客户端先进行版本及 capability 握手；知识结果、分页、引用、错误与写入提案语义一致。客户端关闭释放租约，不终止其他客户端。详情及目标命令见 [Agent Integration](12-agent-integration.md)，服务生命周期见 [Daemon Lifecycle](11-daemon-lifecycle.md)。

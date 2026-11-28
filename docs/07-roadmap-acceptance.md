@@ -2,17 +2,19 @@
 
 状态：规划，所有执行结果待验证。需求 ID 见 [产品规格](01-product-spec.md)。
 
+v0.3 调整：保留此前 WP0 三引擎验证、统一知识模型、UI 与生命周期需求，将独立知识服务和多 Agent 共享提升为基础架构要求。PAIR Knowledge 仍为首要产品，原生 UI/宿主契约可并行设计。
+
 | 工作包 | 目标与交付物 | Gate |
 |---|---|---|
-| WP0 Upstream Capability Baseline | 锁定版本、编译 Lite、真实模型、SQLite、RAG/Wiki/Neo4j、Parser、API、恢复及资源报告 | 有真实测试证据及修订后的能力矩阵 |
-| WP1 Knowledge Provider | PAIR Provider、API Client、原生知识工具、Project 绑定及引用 | Agent 无需 WeKnora Agent 即可读取知识 |
-| WP2 Knowledge-only Core | 独立构建、精简装配/路由、模型与身份适配、服务生命周期 | 三引擎运行，不依赖 Redis/PostgreSQL/独立 UI/通用 Agent |
-| WP3 Native Workspace | Hub、Wizard、Library、Wiki、Wiki/Entity Graph、Search、Sources、Jobs、Settings | PAIR 内完成真实知识管理 |
-| WP4 Unified Knowledge Graph | Canonical Entity、Wiki/Entity Mapping、关系证据、Evidence Graph、受控多跳、Ontology | 跨视图双向导航与证据验证 |
-| WP5 Lifecycle | 文档版本、增量、冲突/提案、写回、Vault、备份/恢复 | 更新后不产生失效引用、错误合并或无来源的高可信知识 |
-| WP6 Enterprise | Confluence、SharePoint、Polarion、远程 KB、ACL、ReqPilotX 及工程 Skill | 统一 Provider、真实权限与企业应用验收 |
+| WP0 WeKnora Lite Capability Baseline | 锁定版本、真实构建、SQLite、RAG/Wiki/Neo4j、Parser/API、恢复及资源报告 | 真实测试与修订能力矩阵 |
+| WP1 Standalone Knowledge Core | Knowledge-only Core、API、CLI、Daemon、Profile、独立模型、精简依赖及服务端授权 | 无 PAIR 即能真实入库和使用三引擎；本地不依赖 Redis/PostgreSQL 或通用 Agent |
+| WP2 Universal Agent Integration | MCP STDIO Bridge、Streamable HTTP、Skill、客户端授权及配置模板 | Codex 和 GitHub Copilot 实际读取、检索与引用知识 |
+| WP3 PAIR Cordis Native Plugin | 原生 UI、Tools、SDK、Project、权限、引用、可选 Gateway、Integrations | 插件安装/启用/使用/停用完整生命周期，PAIR 首要产品工作台可用 |
+| WP4 Unified Multi-client Knowledge | Canonical Entity、Wiki/Entity/Evidence 联动、受控图谱、增量、版本、写回、审批、并发和隔离 | 三客户端同一 Profile，正确维护知识及证据、退出不互相影响 |
+| WP5 Packaging & Release | 跨平台安装、校验、更新、兼容协议、诊断、Vault、备份/恢复 | 独立安装与插件安装复用同一内核和既有数据 |
+| WP6 Enterprise Knowledge | Remote Provider、Confluence、SharePoint、Polarion、企业 ACL、ReqPilotX、工程 Ontology/Skills | 相同 Provider 接入远程共享知识及真实权限 |
 
-WP4 的核心跨视图映射和证据追踪、WP5 的基础增量与可靠性要求属于 v1.0；高级工程 Ontology、复杂多跳和企业扩展可分阶段，不能将三引擎本身延后为可选功能。
+WP4 的基础统一映射、证据追踪、增量及写回属于 v1.0；高级 Ontology、复杂多跳、更多分发渠道及企业扩展可分阶段。不能将三引擎、Cordis 原生插件或独立 Agent 接入从 v1.0 核心范围中移除。
 
 ## WP0 具体测试与记录
 
@@ -31,7 +33,7 @@ WP0 交付：实际构建命令、版本、API Contract、矩阵、样本及哈�
 
 | ID | 检查 | 通过标准 |
 |---|---|---|
-| AC-01 | Runtime | PAIR 自动管理独立 KB Core；无独立 WeKnora Agent/Chat/Session/Sandbox/前端运行；本地无 Redis/PostgreSQL |
+| AC-01 | Runtime | 独立共享 KB Core，可由 PAIR/CLI/MCP 启动；无独立 WeKnora Agent/Chat/Session/Sandbox/前端运行；本地无 Redis/PostgreSQL |
 | AC-02 | Library | 原始文档及版本保留，实际预览/解析/Chunks，失败真实展示 |
 | AC-03 | RAG | 真实全文、向量、混合检索及重排返回正确来源；可读取上下文 |
 | AC-04 | Wiki | 自动生成摘要、实体、概念、目录、Index、双向链接、图谱、编辑、版本与回滚 |
@@ -43,6 +45,12 @@ WP0 交付：实际构建命令、版本、API Contract、矩阵、样本及哈�
 | AC-10 | Data security | 服务端 ACL、模型外发策略、派生知识防泄露、凭证管理 |
 | AC-11 | Migration/Backup | SQLite 初始化升级、恢复及索引重建、模型索引版本；备份含原文/Neo4j/配置 |
 | AC-12 | Evaluation | 用真实文档建立检索、Wiki、Graph 回归；提供证据及可重复步骤 |
+| AC-13 | Standalone | 无 PAIR 安装/启动情况下，独立模型配置完成真实入库、RAG、Wiki、Neo4j；CLI/API 可用 |
+| AC-14 | Universal Agents | 实际 Codex、Copilot MCP 注册及调用成功；CLI/MCP/PAIR 语义一致，来源可跳转 |
+| AC-15 | Cordis | 对齐真实宿主契约；安装、启用、使用、停用、升级；原生 UI/Tools/Project/引用 |
+| AC-16 | Shared Daemon | 同 Profile 并发启动一实例，客户端退出不影响他人；双 Profile 隔离及客户端 grant |
+| AC-17 | Models | Standalone Provider、可选 PAIR Gateway、宿主退出降级、无静默回退、索引模型一致性 |
+| AC-18 | Distribution | 插件和独立安装复用数据与二进制；兼容握手、受控升级、凭证保护、备份/恢复 |
 
 ## 工程验收场景（IRPS 示意）
 
@@ -68,3 +76,14 @@ WP0 交付：实际构建命令、版本、API Contract、矩阵、样本及哈�
 | 重启及数据库迁移 | 保留历史，恢复未完成任务 |
 
 每次提交保留测试命令、执行结果、环境、未验证事项和对应需求 ID。UI 必须是真实后端驱动，不接受 mock 图谱作为集成证明。
+
+## v0.3 多客户端故障与验收扩展
+
+- PAIR、Codex、Copilot 同时首次连接，确认同一 daemon instance ID，启动锁防重复数据库打开。
+- PAIR 停用插件/退出后外部 Agent 继续读取同一知识；MCP 客户端退出也不停止 PAIR 使用的服务。
+- 无 PAIR 的真实 Standalone 模型入库；仅 Gateway 模式退出宿主时停止未授权模型调用并保留可恢复任务。
+- 不同 Profile 数据及 Neo4j scope 隔离；不同客户端 grant 及撤销；写提案并发和版本冲突。
+- STDIO 协议不混日志，HTTP 不默认暴露公网；API/SDK schema、分页、引用与错误一致。
+- 过期锁、遗留 PID、断线、服务 crash、stop 有活跃客户端、升级中断、数据 schema 不兼容；验证实际系统行为。
+- Cordis host manifest、依赖、UI 扩展、Tool 注册、权限及生命周期真实运行，不使用假宿主验收。
+- 至少记录客户端、OS/arch、Core/API/plugin 版本、命令、日志及结果；所有设计命令需先实测。

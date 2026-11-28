@@ -2,6 +2,8 @@
 
 ## 1. 目标架构
 
+v0.3：下图保留核心知识架构；PAIR 插件是主要宿主集成层，不是 daemon 或模型的硬依赖。完整多客户端架构图见 [图集](13-architecture-diagrams.md)。
+
 ```mermaid
 flowchart TB
     subgraph PAIR[PAIR Harness]
@@ -33,7 +35,7 @@ flowchart TB
     D --> F[Raw Files]
 ```
 
-六层：Interaction、Access、Knowledge Engines、Knowledge Management、Ingestion、Storage。Go Core 作为独立进程，不为统一技术栈而重写。PAIR 负责生命周期、统一身份/模型、Tools 和 UI。默认 Loopback 监听、有身份映射和服务授权，不能简单关闭鉴权。SQLite 不需要独立服务；Neo4j 独立本机或远程实例，复杂解析按需 Worker。
+六层：Interaction、Access、Knowledge Engines、Knowledge Management、Ingestion、Storage。Go Core 作为独立进程，不为统一技术栈而重写。PAIR Cordis 插件负责宿主内 UI/Tools/身份和可选模型适配；独立共享 Daemon 自身负责服务生命周期、认证、知识任务和 Standalone 模型配置。CLI/MCP 同样可发现和启动服务。默认 Loopback 监听、有身份映射和服务授权，不能简单关闭鉴权。SQLite 不需要独立服务；Neo4j 独立本机或远程实例，复杂解析按需 Worker。
 
 ## 2. 部署模式
 
@@ -120,7 +122,7 @@ PAIR 宿主侧新增 Knowledge Provider Client、Service Manager、Native Tools�
 | VLM | 图片与扫描件 |
 | ASR | 音频（按需） |
 
-统一 PAIR Model Gateway + Capability Registry。不同能力配置独立模型。若 PAIR 现有 Provider 不支持 Embedding/Rerank，复用上游适配器，由 PAIR 管理凭证和配置。不得假定聊天模型具备其他能力。记录模型 ID、版本、维度、配置，模型切换建立新索引；同维度不代表向量可混用。
+Core 自身提供 Model Capability Registry 与 Standalone Provider，PAIR Model Gateway 作为可选适配器。不同能力配置独立模型。若 PAIR 现有 Provider 不支持 Embedding/Rerank，复用上游适配器，由 PAIR 管理凭证和配置。不得假定聊天模型具备其他能力。记录模型 ID、版本、维度、配置，模型切换建立新索引；同维度不代表向量可混用。
 
 ## 7. 摄入、状态与任务
 
@@ -143,3 +145,11 @@ SQLite 与 Neo4j 无天然跨库原子事务：持久化变更日志、幂等写
 ## 9. 关键未验证项
 
 实际 Lite + Wiki + Neo4j 运行、完整知识模块传递依赖、SQLite migration、Parser 资源占用、目标平台二进制打包、PAIR 现有模型和身份接口、企业 ACL。必须通过 [WP0](07-roadmap-acceptance.md) 验证，不在本规格中宣称已经实现。
+
+## 10. v0.3 独立产品与多客户端架构
+
+一套独立 Core、三类访问入口（SDK/REST、CLI、MCP）；Cordis 插件通过 SDK 使用 API。PAIR、Codex、Copilot 可以访问同一 Profile，后台服务不属于某一客户端。服务启动锁、健康与版本握手、租约、客户端 grant、跨平台启动及升级见 [Daemon Lifecycle](11-daemon-lifecycle.md)。
+
+Core 必须可在无 PAIR 时运行真实 RAG、Wiki、Neo4j；Standalone Provider 为一等能力，PAIR Gateway 只是可选。关闭 PAIR 后无权使用的模型调用应报告不可用或保留待处理任务，不静默切换。Neo4j 仍是核心依赖；按 Profile 隔离图数据。API/CLI/MCP/SDK 和 Skill 见 [Agent Integration](12-agent-integration.md)。
+
+目标 Monorepo 与发布物见 [Product Modes](09-product-modes.md)。保留 Go 上游模块边界，不为目录结构而强行迁移包。

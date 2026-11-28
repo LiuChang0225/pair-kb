@@ -1,6 +1,8 @@
-# PAIR Knowledge — Product Specification v0.2
+# PAIR Knowledge — Product Specification v0.3
 
 日期：2026-11-28 | 状态：产品目标及需求，不代表已实现功能
+
+v0.3 增加产品形态、Cordis 原生插件、共享本地 Daemon、独立 MCP/CLI/Skill/REST 及 Standalone Model Provider；此前三引擎和证据目标不变。
 
 ## 1. 背景与愿景
 
@@ -36,6 +38,16 @@ Reuse First：先确认上游是否已有、Lite 是否可运行、依赖及改�
 | KB-010 | UI | PAIR 原生工作台，Knowledge Hub、Library、Wiki、Graph、Search、Sources、Jobs、Settings |
 | KB-011 | Reliability | 失败恢复、权限、数据一致性、可观测性、备份/导出、模型索引版本 |
 | KB-012 | Enterprise | 远程共享服务、集中权限、企业数据同步、可扩展存储及 ReqPilotX 证据接入 |
+| KB-013 | Product Modes | PAIR Knowledge 为首要 Cordis 原生插件；PAIR KB 独立运行；未来企业服务使用统一 Provider |
+| KB-014 | Shared Daemon | 每 OS 用户/Data Home/Profile 单实例，安全发现、并发启动、健康、租约、独立于客户端退出 |
+| KB-015 | Universal Integration | REST、SDK、CLI、MCP STDIO/HTTP、Skill；真实 Codex/Copilot 接入 |
+| KB-016 | Standalone Models | 独立模型配置和凭证，可选 PAIR Gateway；能力状态、无静默回退 |
+| KB-017 | Integration UX & Grants | 客户端独立授权、Profile/KB scope、只读/提案/管理；Integrations 页与连接测试 |
+| KB-018 | Distribution | 同一 Monorepo 发布 Core、Cordis Plugin、SDK/UI、Skill；兼容检测、安装、升级、保留知识资产 |
+
+### 产品形态与共享服务
+
+PAIR Knowledge 是首要产品，作为 PAIR Cordis 原生插件提供完整知识工作台及原生 Agent 工具。PAIR KB 同时作为独立本地服务，不需要 PAIR 安装或启动；Codex、GitHub Copilot 及其他 Agent 可通过 MCP、CLI、REST 访问。一个 Profile 的服务与数据默认共享，各客户端单独授权。Standalone Model Provider 保证脱离 PAIR 仍能处理知识；PAIR Gateway 仅是可选模型来源。企业共享服务为未来扩展。完整形态见 [09 Product Modes](09-product-modes.md)，宿主、服务与通用接口见 [10](10-cordis-plugin-spec.md)、[11](11-daemon-lifecycle.md)、[12](12-agent-integration.md)。
 
 ### Library 与知识范围
 
@@ -83,4 +95,4 @@ Agent 任务：根据新项目规格及历史知识分析设计风险并生成�
 
 ## 6. 范围与状态
 
-三大知识引擎及其原生工作台均是 v1.0 核心能力。可独立配置每个知识库的引擎开关，不代表 Graph 是边缘功能。本文定义目标，详见 [上游矩阵](02-upstream-capability-matrix.md) 及 [验收计划](07-roadmap-acceptance.md)。
+三大知识引擎、PAIR 原生 Cordis 插件及独立本地 Agent 接入均是 v1.0 核心能力。可独立配置每个知识库的引擎开关，不代表 Graph 是边缘功能。本文定义目标，详见 [上游矩阵](02-upstream-capability-matrix.md) 及 [验收计划](07-roadmap-acceptance.md)。

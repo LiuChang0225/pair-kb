@@ -102,3 +102,20 @@ Lite 是轻量运行模式，不是已完成 Knowledge-only 的 SDK。通常使�
 | WeKnora 前端 | X | 仅参考功能与交互 |
 
 每项 WP0 应记录：固定版本、构建命令、实际 API、数据库迁移、真实测试样本、结果、依赖/资源及失败原因。验证后更新状态，不能以 mock 结果替代。
+
+## v0.3 产品形态与服务化增量
+
+| 功能 | 状态 | 实施 |
+|---|---|---|
+| 独立 Knowledge-only API / Core | C/D | 复用知识 Service，移除通用 Agent，独立于 PAIR |
+| 共享 Daemon、启动锁、Profile、租约 | D | 新增生命周期及安全发现 |
+| Cordis 原生插件 / UI / Native Tools | D | PAIR 宿主真实契约适配 |
+| CLI / MCP STDIO Bridge | B/C/D | 核查上游 CLI/MCP 实现，适配共享 Daemon 与统一 API |
+| Streamable HTTP MCP | B/C | 参考上游发布机制，认证与 scope |
+| Standalone 模型 Provider | B/C | 复用上游模型能力与凭证机制，支持脱离宿主 |
+| 可选 PAIR Gateway | C | 能力路由与授权，宿主关闭时明确降级 |
+| SDK / Knowledge Skill / 客户端 grant | D | 统一协议、策略、授权与诊断 |
+| Integrations 管理页 | D | Agent 配置、真实连接测试、权限与调用记录 |
+| 多客户端并发与安装/升级 | D | 一实例/一 Profile、兼容握手、跨平台真实测试 |
+
+上述新能力是 v0.3 目标，现有 WeKnora 实现、Lite 兼容及 PAIR host API 均应在 WP0/WP1 核实，不因命令示例存在而认为功能已实现。
