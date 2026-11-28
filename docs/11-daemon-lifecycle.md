@@ -117,3 +117,7 @@ Project 绑定一个或多个 KB，不必为每个 Project 启动 daemon。defau
 ## 8. 多客户端验收
 
 实际启动 PAIR、Codex、Copilot 三个客户端，验证同一 instance ID、Profile、数据及索引；并发首次启动只产生一实例；读取/提案、写入版本冲突与 ACL；退出任意客户端后另一个仍可读；无 PAIR 时执行真实入库、Wiki/Graph；仅 PAIR Gateway 模式下退出宿主的降级及恢复；双 Profile 隔离、断线、异常锁、服务崩溃、版本不兼容、停止与升级。必须运行真实后端和真实 Agent 客户端，不能只测假客户端。
+
+## 9. Git snapshot worker（v0.4）
+
+Daemon 按 Data Home/Profile/KB 管理独立 Git Vault 与单写者锁。通过持久化批次事件驱动 coherent snapshot/export/commit/reconcile，启动恢复待处理事件及 commit 后未写回映射的任务。客户端退出不丢失任务；停止、升级、备份应包含 Git 快照 worker 和 snapshot registry。Profile 隔离覆盖历史对象、临时导出、Git 凭证；doctor 检查 Git 工具/库能力、repo 状态与权限。禁止插件、CLI、MCP 并发直接写 managed repo。详见 [14 Git-backed Wiki](14-git-backed-wiki.md)。

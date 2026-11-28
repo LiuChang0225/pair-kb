@@ -119,3 +119,17 @@ Lite 是轻量运行模式，不是已完成 Knowledge-only 的 SDK。通常使�
 | 多客户端并发与安装/升级 | D | 一实例/一 Profile、兼容握手、跨平台真实测试 |
 
 上述新能力是 v0.3 目标，现有 WeKnora 实现、Lite 兼容及 PAIR host API 均应在 WP0/WP1 核实，不因命令示例存在而认为功能已实现。
+
+## v0.4 Wiki 版本管理与 Git 增量
+
+| 功能 | 状态 | 实施 |
+|---|---|---|
+| 页面历史、Diff、回滚 | B | 复用 WeKnora `wiki_page_revisions` 及 API，验证 Lite |
+| 页面版本保留 | B | 上游默认 50 个历史版本后清理可裁剪快照，硬上限 200；实际部署核查 |
+| Markdown Vault 投影 | D | 确定性导出、稳定 ID、来源及 manifest |
+| 本地 Git、批次 Auto Commit、快照/历史/Diff/Tag | D | Daemon 管理，持久化批次、幂等和恢复 |
+| Knowledge Branch、Review/Merge、受控 Restore/Import | D | 受权限控制，通过 API 写入新修订 |
+| Obsidian 兼容导出与可选远程 Git 同步 | D | 真实兼容性验证、授权及远程默认关闭 |
+| 历史 ACL、保留/清除、跨引擎一致性 | D | 保护历史 Git 对象及来源引用；Git 不替代完整备份 |
+
+上游 Wiki 数据模型和官方文档描述的是数据库快照，并非 Git commit/branch/push/pull。以上 Git 能力属于 PAIR 新增需求。详见 [14 Git-backed Wiki](14-git-backed-wiki.md)。

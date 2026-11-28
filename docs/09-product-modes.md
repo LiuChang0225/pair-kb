@@ -82,3 +82,7 @@ PAIR 插件安装检测已有兼容 pairkb、Daemon、Profile；需要新装时�
 首版核心三引擎、统一证据、知识更新、PAIR 插件全生命周期与独立 Agent 接入均必须验收。独立后台内核、API、CLI、MCP 先建立，PAIR UI/宿主契约可并行规划。跨平台包装、更多分发渠道、企业集中部署按工作包渐进，不以首版 UI 或功能范围被降级为代价。
 
 详见 [Roadmap](07-roadmap-acceptance.md)、[Cordis Plugin](10-cordis-plugin-spec.md)、[Agent Integration](12-agent-integration.md) 和 [图集](13-architecture-diagrams.md)。
+
+## 6. v0.4 Git-backed Wiki 交付
+
+PAIR 原生插件增加 Version Control 工作台；独立 CLI/MCP 使用相同授权的 Wiki history/diff/proposal/restore/export 接口。本地 Git 快照由共享 Daemon 管理，不由宿主插件或外部 Agent 各自运行；独立服务可在 PAIR 退出后继续快照任务。Git 工具或库、跨平台打包、Obsidian 兼容及远程授权见 [14 Git-backed Wiki](14-git-backed-wiki.md)。

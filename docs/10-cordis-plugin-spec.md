@@ -90,3 +90,7 @@ interface KnowledgeService {
 - Project 授权、引用定位、写回提案、版本冲突及审批真实执行。
 - 配置模型时区别 standalone 与 gateway，关闭 PAIR 后无未经许可的 provider fallback。
 - 与 PAIR 实际 Cordis host 的 manifest、UI 入口、依赖、生命周期、权限及工具 API 对齐；不以 mock host 或静态 UI 作为完成依据。
+
+## 6. v0.4 Wiki Version Control 集成
+
+插件注册知识库级 Version Control UI、页面 revision/commit 交叉导航、Git history/diff、proposal branch、review/merge、tag、restore preview 及 Vault export。调用 SDK/Daemon，不直接在宿主执行 Git 写入或覆盖 live SQLite。权限、Profile、snapshot 状态、历史 ACL、远程授权和冲突由服务端执行，停用插件不影响后台快照和其他客户端。详见 [14 Git-backed Wiki](14-git-backed-wiki.md)。

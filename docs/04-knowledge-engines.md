@@ -57,9 +57,9 @@ flowchart TD
 
 上游以数据库中的 Markdown 内容、Wiki Page、Folder、Revision 和链接字段组织知识，不假设已保存为真实 `.md` 文件；目录及 `/wiki/index` 结构化接口须核验。支持目录树、全局 Index、原始文档摘要索引、实体/概念/标签导航、全文与语义搜索、WikiLink/Backlinks、编辑、Diff、回滚、Lint。Wiki Fixer Agent 不作为独立 Runtime 引入；PAIR Agent 通过知识工具修复。
 
-### Markdown Vault（新增）
+### Git-backed Markdown Vault（v0.4 新增）
 
-导出 `index.md`、`sources/`、`entities/`、`concepts/`、`synthesis/`、`comparisons/`、`assets/`、`manifest.json`。保留 WikiLink、目录、属性、来源、实体 ID、版本、图片附件。数据库为运行权威存储；外部 Markdown 编辑/回导及双向同步冲突必须单独设计，不能默认把两者都当主库。
+导出 `index.md`、`sources/`、`entities/`、`concepts/`、`synthesis/`、`comparisons/`、`assets/`、`manifest.json`。保留 WikiLink、目录、属性、来源、实体 ID、版本、图片附件。SQLite 为运行权威存储；每个 Wiki-enabled KB 默认使用本地 Git 保存一致性 Vault 快照（受安全策略约束）。自动提交按逻辑知识批次，支持整个 Wiki 的历史/Diff、标签、知识分支与审阅；外部 Markdown/Git 修改作为受控导入提案，不能直接覆盖 SQLite。回滚通过新修订及受影响派生数据协调执行，Git 快照不是整库备份。远程同步默认关闭，历史权限与保留策略必须执行。详见 [Git-backed Wiki 规格](14-git-backed-wiki.md)。
 
 ## 4. Wiki Graph ≠ Knowledge Graph（KB-006/007）
 
@@ -134,3 +134,7 @@ Wiki Graph（页面链接）/ Entity Graph（语义关系）/ Evidence Graph（�
 ## 7. 多客户端共享（v0.3）
 
 同一 Profile 中的 RAG/Wiki/Graph、Evidence、索引及知识任务由共享 Daemon 管理；任何客户端均不直接打开 SQLite/Neo4j 数据。不同客户端的读/写提案/管理授权、KB 范围与来源 ACL 独立执行。独立模型与可选 PAIR Gateway 共享能力接口及模型/索引版本；跨客户端访问不允许未经授权的 Provider 切换。详见 [Daemon Lifecycle](11-daemon-lifecycle.md)。
+
+## 8. Git 与页面级版本的区别
+
+WeKnora 上游 Wiki 的 `wiki_pages` 存储当前版本，`wiki_page_revisions` 保存旧快照；官方文档说明可比较历史、按新版本回滚，默认软/硬保留阈值 50/200。PAIR 复用此机制并增加知识库级 Git 快照、批次追踪及审阅流程，不依赖将 Wiki 页面改为纯文件系统存储。

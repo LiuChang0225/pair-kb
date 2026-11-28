@@ -7,7 +7,7 @@ PAIR Knowledge 是 PAIR Harness 的原生知识工作台，以 **Cordis 原生�
 
 基于 [Tencent WeKnora](https://github.com/Tencent/WeKnora) 的成熟知识技术，保留 RAG、LLM Wiki、Neo4j Knowledge Graph / GraphRAG，去除重复的通用 Agent Runtime、Chat、Session、Skill 管理、Sandbox 和独立应用平台。
 
-**项目状态：产品与技术规格 v0.3 · 2026-11-28。当前仓库是需求基线，尚无可运行版本。以下架构图和命令均为目标设计。**
+**项目状态：产品与技术规格 v0.4 · 2026-11-28。当前仓库是需求基线，尚无可运行版本。以下架构图和命令均为目标设计。**
 
 ## 产品形态
 
@@ -91,6 +91,22 @@ flowchart LR
     E --> X["Human & Agent workspace"]
 ```
 
+## Git-backed LLM Wiki
+
+在 WeKnora 原有数据库页面历史之上，PAIR KB 新增本地 Git-backed Markdown Vault。一次知识编译、人工修改或审核通过的 Agent 更新形成可追踪的多页面快照，支持历史、Diff、知识分支、Review/Merge、Tag、受控恢复及 Obsidian 导出。
+
+```mermaid
+flowchart LR
+    DB["SQLite · live Wiki and revisions"] --> O["Snapshot job"]
+    O --> V["Markdown Vault"]
+    V --> G["Local Git · commits / tags"]
+    G --> P["Branch / review / controlled import"]
+    P --> DB
+    G -. authorized opt-in .-> R["Approved Git remote"]
+```
+
+本地 Git 默认开启（受知识安全/保留策略约束），远程同步默认关闭。SQLite 仍是运行时权威数据源；Git 快照不是 RAG、Neo4j 和原始资料的完整备份。详细设计见 [Git-backed Wiki](docs/14-git-backed-wiki.md)。
+
 ## 计划中的使用方式
 
 **PAIR 用户**：安装 Knowledge Cordis 插件，选择或初始化 Profile、配置模型与 Neo4j、导入资料；在 PAIR Knowledge 浏览 Wiki、Graph、来源证据，并在 Agent 对话中选择知识范围。插件复用已有 daemon，不重复安装、建库或启动数据库。
@@ -153,7 +169,8 @@ pair-kb/
 | [11 Daemon Lifecycle](docs/11-daemon-lifecycle.md) | 本地共享服务、Profile、并发、恢复、凭证 |
 | [12 Agent Integration](docs/12-agent-integration.md) | MCP、CLI、REST、SDK 与 Skill |
 | [13 Architecture Diagrams](docs/13-architecture-diagrams.md) | 全套 Mermaid 架构图及序列图 |
-| [ADR 0001](docs/adr/0001-knowledge-only.md) / [ADR 0002](docs/adr/0002-shared-daemon.md) | 内核与共享服务决策 |
+| [14 Git-backed Wiki](docs/14-git-backed-wiki.md) | 本地 Git、Vault、快照、分支、审阅、恢复及远程安全 |
+| [ADR 0001](docs/adr/0001-knowledge-only.md) / [ADR 0002](docs/adr/0002-shared-daemon.md) / [ADR 0003](docs/adr/0003-git-backed-wiki.md) | 内核、共享服务与 Git-backed Wiki 决策 |
 | [AGENTS.md](AGENTS.md) | 开发 Agent 约束 |
 
 ## Roadmap
@@ -164,8 +181,8 @@ pair-kb/
 | WP1 | Standalone Core：API、CLI、Daemon、Profile、独立模型 |
 | WP2 | Universal Agent：MCP STDIO、HTTP、Skill、真实 Codex/Copilot 验收 |
 | WP3 | PAIR Native：Cordis 插件、完整工作台、Project 与权限 |
-| WP4 | Unified Multi-client Knowledge：三引擎联动、实体、证据、增量及写回 |
-| WP5 | Packaging & Release：跨平台安装、版本兼容、升级、恢复 |
+| WP4 | Unified Multi-client Knowledge：三引擎联动、实体、证据、增量、写回与 Git 知识快照/审阅 |
+| WP5 | Packaging & Release：跨平台安装、版本兼容、升级、恢复、Git Vault 导出与可选远程同步 |
 | WP6 | Enterprise：远程共享服务、企业 Connector、工程知识 |
 
 WP0 是真实技术验证前置条件。独立运行的协议与数据边界先建立；PAIR 首要产品的 UI 和插件宿主契约可并行设计，不能被独立版开发降为附加功能。

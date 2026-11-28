@@ -1,4 +1,4 @@
-# PAIR Knowledge — Product Specification v0.3
+# PAIR Knowledge — Product Specification v0.4
 
 日期：2026-11-28 | 状态：产品目标及需求，不代表已实现功能
 
@@ -44,6 +44,12 @@ Reuse First：先确认上游是否已有、Lite 是否可运行、依赖及改�
 | KB-016 | Standalone Models | 独立模型配置和凭证，可选 PAIR Gateway；能力状态、无静默回退 |
 | KB-017 | Integration UX & Grants | 客户端独立授权、Profile/KB scope、只读/提案/管理；Integrations 页与连接测试 |
 | KB-018 | Distribution | 同一 Monorepo 发布 Core、Cordis Plugin、SDK/UI、Skill；兼容检测、安装、升级、保留知识资产 |
+| KB-019 | Git-backed Wiki | 本地 Git Markdown Vault、按批次快照与 Auto Commit、跨页 Diff、历史和标签、分支及审阅合并 |
+| KB-020 | Knowledge history lifecycle | 受控恢复/导入、Obsidian 导出、版本/证据映射、并发及失败恢复、历史 ACL 和可选授权远程同步 |
+
+### Git-backed Wiki
+
+保留 WeKnora 原生页面级历史；新增本地 Git 管理整个 Wiki 的 Markdown Vault（默认启用，受 KB 策略约束）。一次知识入库或批准更新形成逻辑批次快照。Git 分支是知识提案，不直接修改 live SQLite；接受后由 API 创建新修订并协调派生索引。远程同步默认关闭，不把 Git 快照视为整库备份。详见 [14 Git-backed Wiki](14-git-backed-wiki.md)。
 
 ### 产品形态与共享服务
 
@@ -96,3 +102,5 @@ Agent 任务：根据新项目规格及历史知识分析设计风险并生成�
 ## 6. 范围与状态
 
 三大知识引擎、PAIR 原生 Cordis 插件及独立本地 Agent 接入均是 v1.0 核心能力。可独立配置每个知识库的引擎开关，不代表 Graph 是边缘功能。本文定义目标，详见 [上游矩阵](02-upstream-capability-matrix.md) 及 [验收计划](07-roadmap-acceptance.md)。
+
+v0.4 增加 Git-backed Wiki 为首版正式产品需求：本地快照、历史/Diff、分支与审阅、受控恢复及 Vault 导出；远程 Git 同步必须可选且获授权。Git 操作的具体发行节奏见 [验收计划](07-roadmap-acceptance.md)。

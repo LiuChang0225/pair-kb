@@ -116,3 +116,7 @@ Skill 说明什么时候采用 KB、如何发现知识范围、先读 Wiki Index
 - 两个客户端同时写入提案，验证版本、授权、冲突、审批及原文不可变。
 - 可选远程 HTTP MCP 经认证访问相同协议；未启用时不开放公网。
 - Skill 在真实支持的 Agent 中被加载并按知识策略工作；不把静态示例当验收。
+
+## 8. Git-backed Wiki integration（v0.4）
+
+统一 API/SDK/CLI/MCP 增加 Wiki history/diff/snapshot/proposal 读取与提案接口，实际 CLI 目标如 `pairkb wiki history --kb engineering --json`、`pairkb wiki diff --kb engineering --from <commit> --to <commit> --json`。Agent Skill 增加知识版本与审阅策略：比较知识变化、在受控分支/提案上提出修改，保留来源，冲突先审阅；不可直接 merge/push/reset live data。批准、restore、tag、export、remote sync 独立授权；不提供无限制 Git 命令工具。实际工具名待实现。详见 [14 Git-backed Wiki](14-git-backed-wiki.md)。

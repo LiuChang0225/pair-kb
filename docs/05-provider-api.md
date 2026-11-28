@@ -83,3 +83,7 @@ Agent 可以提交分析、报告、经验、设计规则、综合页、对比�
 ## 8. v0.3 统一多客户端协议
 
 Provider 是所有接入的稳定业务协议，不仅用于 PAIR：Cordis SDK、CLI、MCP STDIO Bridge、Streamable HTTP 和远程 REST 使用同一 API / schema / 服务端授权。每客户端先进行版本及 capability 握手；知识结果、分页、引用、错误与写入提案语义一致。客户端关闭释放租约，不终止其他客户端。详情及目标命令见 [Agent Integration](12-agent-integration.md)，服务生命周期见 [Daemon Lifecycle](11-daemon-lifecycle.md)。
+
+## 9. v0.4 Wiki Version Control
+
+增加版本化 History/Diff/Snapshot/Proposal/Review/Restore/Export/Remote 管理接口。建议 read-only tools `kb_wiki_history`, `kb_wiki_diff`, `kb_wiki_snapshot_read`, `kb_wiki_proposals`；写工具 `kb_wiki_propose_update`, `kb_wiki_propose_restore` 仅提交提案，审批合并/标签/导出/同步需要对应授权。返回 commit、batch、page revision、证据 ID、截断及真实 snapshot 状态。历史读、导出和远程操作必须执行来源 ACL 及独立 grant；不提供无限制 Git shell。所有接口由共享 Daemon 实施，具体 schema 与命令待开发。详见 [Git-backed Wiki](14-git-backed-wiki.md)。

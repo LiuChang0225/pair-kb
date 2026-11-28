@@ -2,7 +2,7 @@
 
 ## 必读
 
-从 README.md 进入 docs/01–13，先阅读与任务相关的产品规格、上游矩阵、技术架构及验收标准。ADR 记录已经确定的产品方向。
+从 README.md 进入 docs/01–14，先阅读与任务相关的产品规格、上游矩阵、技术架构及验收标准。ADR 记录已经确定的产品方向。
 
 ## 不可偏离的目标
 
@@ -32,3 +32,11 @@
 - Profile 隔离和客户端 grant 是独立权限边界。禁止以 Loopback、Skill 或 UI 选择代替服务端授权。
 - 所有独立安装/MCP/CLI/Cordis 示例均是设计目标，必须在 WP1–WP5 进行实际验证；不得声称目前可以执行这些命令。
 - 架构图使用 [docs/13-architecture-diagrams.md](docs/13-architecture-diagrams.md)，修改架构时同步 README、相关规格和 ADR。以 WP0 真实能力矩阵为依据，不无故裁掉三引擎或强行重写。
+
+## v0.4 Git-backed Wiki 约束
+
+- 保留 SQLite 页面修订为 live authority；Git 管理 Markdown Vault 投影和知识提案。不得直接让 git pull/reset/merge 覆盖数据库。
+- 默认本地 Git（Wiki-enabled KB、受安全策略约束），远程默认关闭。不得把用户知识提交至项目公开源码仓库；历史对象同样受 ACL、保留与删除策略约束。
+- Daemon 单写者、批次快照、持久化事件、幂等 commit/reconciliation；区分 Wiki 已更新、Git 待同步和其他引擎状态。
+- 分支、恢复和外部导入必须经授权、冲突检测和受控 API 创建新版本；不得声称 Markdown/Git 快照能完整还原 RAG、Neo4j、原始文件。
+- 实测 Git 历史、Diff、失败恢复、多客户端、Obsidian 导出及 ACL，详见 [Git-backed Wiki](docs/14-git-backed-wiki.md) 和 [ADR-0003](docs/adr/0003-git-backed-wiki.md)。

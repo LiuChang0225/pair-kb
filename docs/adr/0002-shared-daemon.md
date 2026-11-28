@@ -25,3 +25,7 @@ PAIR Knowledge is the primary product and must ship as a native Cordis plugin. T
 ## Consequences
 
 Needs secure discovery/handshake, platform process lifecycle, model capability routing, Profile and graph isolation, client grants, shared upgrades, real multi-client tests and compatibility protocol. PAIR UI design may proceed in parallel, but Core is independent from inception. This ADR extends [ADR-0001](0001-knowledge-only.md), which continues to govern knowledge engine reuse and required Neo4j capability.
+
+## v0.4 extension
+
+[ADR-0003](0003-git-backed-wiki.md) assigns Git snapshot and repository writes to the shared daemon, with one managed Vault per authorized Wiki-enabled KB, preserving client/host independence and Profile boundaries.

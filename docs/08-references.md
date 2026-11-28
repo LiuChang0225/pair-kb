@@ -55,3 +55,14 @@
 | R20 | [Agent Skills specification](https://agentskills.io/specification) | SKILL.md 和资源组织；实际客户端加载方式需验证 |
 
 补充验证记录：PAIR Cordis host API、平台服务进程/锁、MCP 客户端实际版本和握手、Standalone Model Provider、Profile/Neo4j 隔离、客户端授权、并发及退出、跨平台打包。所有 `pairkb` 命令、SDK/插件包名和 facade 均为设计接口，未实现。
+
+## v0.4 Git-backed Wiki 参考与验证
+
+| ID | 参考 | 验证内容 |
+|---|---|---|
+| R21 | [WeKnora v0.9.1 Wiki documentation](https://github.com/Tencent/WeKnora/blob/v0.9.1/website-docs/03-features/14-wiki.md) | 原生页面历史、编辑来源、回滚、软/硬保留阈值 50/200 |
+| R22 | [WeKnora WikiPage model](https://github.com/Tencent/WeKnora/blob/v0.9.1/internal/types/wiki_page.go) | `WikiPageRevision`、`wiki_page_revisions`、版本/作者字段 |
+| R23 | [Git documentation](https://git-scm.com/docs) | commit、branch、diff、merge、tag、revert、remote 和对象保留 |
+| R24 | [Obsidian documentation](https://help.obsidian.md/) | Markdown Vault、内部链接及附件格式 |
+
+R21/R22 已在前一轮对话读取固定版本源码/文档，确认上游数据库级修订历史；不代表已运行 Lite。R23/R24 为官方文档入口，具体实现及兼容性测试待 WP4/WP5。Git-backed Wiki 是 PAIR 新增功能，详见 [14](14-git-backed-wiki.md)。

@@ -134,3 +134,22 @@ Knowledge / Integrations                    [Profile: default]
 安装/启用插件时检查已有服务与数据目录；Core 版本不兼容时明确升级路径，显示其他连接与正在处理任务；停用插件不停止其他客户端。模型配置支持 Standalone / PAIR Gateway 两种来源，宿主关闭后明确能力变化，不静默切换。
 
 附加验收：在无 PAIR 时启动外部 Agent 并导入；打开 PAIR 后显示同一知识库及真实服务实例；外部 Agent 提案在 UI 可审阅；关闭 PAIR 后外部 Agent 仍可访问；撤销 grant 后立即或按明确协议失效；独立模型、Neo4j 及 Profile 隔离验证。
+
+## 11. Version Control — Git-backed Wiki（v0.4）
+
+Wiki 工作台新增 Version Control，亦可从 Knowledge 导航或页面 History 进入。页面级 revision 保持原有编辑、Diff、回滚入口；知识库级 Git 历史展示一次入库/批准变更影响的所有页面。
+
+```text
+Wiki / Version Control          [Local history] [main] [Tag baseline]
+┌──────────────────┬──────────────────────────────┬────────────────────┐
+│ Commit history   │ Changed pages / Diff         │ Snapshot inspector │
+│ ○ Ingest report  │ Air-Gap.md                M │ Commit / batch ID  │
+│ │ 5 pages        │ Target-Wheel.md           M │ Author / source    │
+│ ○ Review update  │ index.md                  M │ Evidence / jobs    │
+│ ○ Initial Wiki   │ Before | After               │ Engine status      │
+├──────────────────┴──────────────────────────────┴────────────────────┤
+│ Proposals | Compare | Review | Accept / Reject | Restore | Export    │
+└──────────────────────────────────────────────────────────────────────┘
+```
+
+以上是目标线框，非运行数据。左侧时间线按真实 commit/branch/tag，展示变更类别、提交者、时间、受影响页面数；中间查看实际文件及知识正文 Diff，支持定位来源；右侧展示 revision、batch、evidence、审阅与各引擎状态。支持 Knowledge Branch 提案、冲突与审批、基线 Tag、恢复预览、新版本提交、Obsidian Vault 导出。Settings / Integrations 提供本地 Git 状态、保留策略、远程地址/授权、同步/冲突/错误，默认不连接远程。历史访问与导出必须授权；无权访问的 Git 旧内容不得出现在 Diff、搜索、图谱或客户端响应中。不可把 Git commit 成功当作 RAG/Neo4j 恢复成功。详见 [14 Git-backed Wiki](14-git-backed-wiki.md)。

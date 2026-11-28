@@ -267,3 +267,48 @@ flowchart TB
 ```
 
 See [UI/UX](06-ui-ux.md). Prior UI wireframes remain part of the design baseline.
+
+## 11. Git-backed LLM Wiki: live database and portable history
+
+```mermaid
+flowchart TB
+    A["PAIR / Codex / Copilot"] --> API["Authorized Knowledge API"]
+    API --> W["SQLite Wiki / page revisions"]
+    W --> O["Durable batch event"]
+    O --> V["Deterministic Markdown Vault"]
+    V --> G["Local Git repository"]
+    G --> B["Branch / proposal / diff / tag"]
+    B --> R["Review & controlled import"]
+    R --> API
+    G -. explicitly approved .-> REM["Optional private / enterprise remote"]
+    API --> X["Affected index / graph reconciliation"]
+    X --> N["RAG / Neo4j"]
+    W --> E["Evidence and revision mapping"]
+    E --> V
+    classDef core fill:#dbeafe,stroke:#4782c5,color:#17365b
+    classDef git fill:#e8def8,stroke:#9172be,color:#3c235a
+    class API,W,O,E,X core
+    class V,G,B,R git
+```
+
+```mermaid
+sequenceDiagram
+    participant A as Agent / Human
+    participant API as Knowledge API
+    participant W as SQLite Wiki
+    participant S as Snapshot worker
+    participant G as Local Git
+    A->>API: Ingest / approved knowledge update
+    API->>W: New revisions + durable event
+    S->>W: Read coherent batch
+    S->>G: Export, stage, commit
+    G-->>S: Commit SHA
+    S->>W: Record snapshot mapping
+    A->>API: Read commit / compare / propose restore
+    API-->>A: Diff + provenance + impact
+    A->>API: Authorized approval
+    API->>W: New live revisions
+    Note over W,S: Reconcile affected indexes, graph and next snapshot
+```
+
+SQLite is authoritative; Git captures the Wiki projection, not full runtime state. Branch/restore is reviewed input through API. Full backup includes DB, raw files, graph and Git. See [14 Git-backed Wiki](14-git-backed-wiki.md).

@@ -10,8 +10,8 @@ v0.3 调整：保留此前 WP0 三引擎验证、统一知识模型、UI 与生�
 | WP1 Standalone Knowledge Core | Knowledge-only Core、API、CLI、Daemon、Profile、独立模型、精简依赖及服务端授权 | 无 PAIR 即能真实入库和使用三引擎；本地不依赖 Redis/PostgreSQL 或通用 Agent |
 | WP2 Universal Agent Integration | MCP STDIO Bridge、Streamable HTTP、Skill、客户端授权及配置模板 | Codex 和 GitHub Copilot 实际读取、检索与引用知识 |
 | WP3 PAIR Cordis Native Plugin | 原生 UI、Tools、SDK、Project、权限、引用、可选 Gateway、Integrations | 插件安装/启用/使用/停用完整生命周期，PAIR 首要产品工作台可用 |
-| WP4 Unified Multi-client Knowledge | Canonical Entity、Wiki/Entity/Evidence 联动、受控图谱、增量、版本、写回、审批、并发和隔离 | 三客户端同一 Profile，正确维护知识及证据、退出不互相影响 |
-| WP5 Packaging & Release | 跨平台安装、校验、更新、兼容协议、诊断、Vault、备份/恢复 | 独立安装与插件安装复用同一内核和既有数据 |
+| WP4 Unified Multi-client Knowledge | Canonical Entity、Wiki/Entity/Evidence 联动、受控图谱、增量、版本、写回、审批、Git-backed Wiki 快照/分支/恢复、并发和隔离 | 三客户端同一 Profile，正确维护知识及证据、退出不互相影响 |
+| WP5 Packaging & Release | 跨平台安装、校验、更新、兼容协议、诊断、Git Vault/Obsidian 导出、Tag、可选远程同步、备份/恢复 | 独立安装与插件安装复用同一内核和既有数据 |
 | WP6 Enterprise Knowledge | Remote Provider、Confluence、SharePoint、Polarion、企业 ACL、ReqPilotX、工程 Ontology/Skills | 相同 Provider 接入远程共享知识及真实权限 |
 
 WP4 的基础统一映射、证据追踪、增量及写回属于 v1.0；高级 Ontology、复杂多跳、更多分发渠道及企业扩展可分阶段。不能将三引擎、Cordis 原生插件或独立 Agent 接入从 v1.0 核心范围中移除。
@@ -51,6 +51,8 @@ WP0 交付：实际构建命令、版本、API Contract、矩阵、样本及哈�
 | AC-16 | Shared Daemon | 同 Profile 并发启动一实例，客户端退出不影响他人；双 Profile 隔离及客户端 grant |
 | AC-17 | Models | Standalone Provider、可选 PAIR Gateway、宿主退出降级、无静默回退、索引模型一致性 |
 | AC-18 | Distribution | 插件和独立安装复用数据与二进制；兼容握手、受控升级、凭证保护、备份/恢复 |
+| AC-19 | Git-backed Wiki | 实际本地 Git 库、按批次自动 commit、历史/Diff、分支审阅、Tag、受控恢复/导入、页面修订与证据关联 |
+| AC-20 | Git reliability & security | 多客户端与中断恢复、无重复提交、历史 ACL、Obsidian 导出、远程默认关闭且授权后同步、跨引擎一致性及协调备份 |
 
 ## 工程验收场景（IRPS 示意）
 
@@ -87,3 +89,9 @@ WP0 交付：实际构建命令、版本、API Contract、矩阵、样本及哈�
 - 过期锁、遗留 PID、断线、服务 crash、stop 有活跃客户端、升级中断、数据 schema 不兼容；验证实际系统行为。
 - Cordis host manifest、依赖、UI 扩展、Tool 注册、权限及生命周期真实运行，不使用假宿主验收。
 - 至少记录客户端、OS/arch、Core/API/plugin 版本、命令、日志及结果；所有设计命令需先实测。
+
+## v0.4 Git-backed Wiki 专项验收
+
+WP4 实施本地 Vault、批次快照、历史/Diff、知识分支与审阅、受控恢复/导入及 UI/Agent 接口。WP5 完成 Tag、Obsidian 导出、保留策略、Git 工具包装及可选远程同步/备份验证。v1.0 包含 AC-19、AC-20，具体 GV-01 至 GV-10 详见 [Git-backed Wiki](14-git-backed-wiki.md)。
+
+使用真实 Git 仓库与真实 Wiki 入库：多页变化一个逻辑 commit、无变化不产生 commit；故障注入到导出/commit/映射写入各阶段；多客户端并发、分支冲突、审批、恢复创建新 revision、原文缺失/撤权、索引或 Neo4j 不可用、删除敏感知识后的历史保留/清除、外部 Vault 导入及 Obsidian 兼容；严禁用 mock 历史、假 Git SHA 或 UI 示意作为验收。远程同步需要明确获授权的测试远程，不得将真实企业知识发送到项目源码仓库。

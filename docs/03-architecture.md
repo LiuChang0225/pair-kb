@@ -153,3 +153,7 @@ SQLite 与 Neo4j 无天然跨库原子事务：持久化变更日志、幂等写
 Core 必须可在无 PAIR 时运行真实 RAG、Wiki、Neo4j；Standalone Provider 为一等能力，PAIR Gateway 只是可选。关闭 PAIR 后无权使用的模型调用应报告不可用或保留待处理任务，不静默切换。Neo4j 仍是核心依赖；按 Profile 隔离图数据。API/CLI/MCP/SDK 和 Skill 见 [Agent Integration](12-agent-integration.md)。
 
 目标 Monorepo 与发布物见 [Product Modes](09-product-modes.md)。保留 Go 上游模块边界，不为目录结构而强行迁移包。
+
+## 11. v0.4 Git-backed Wiki
+
+SQLite 仍为 live Wiki authority；每个 Wiki-enabled KB 默认拥有独立的本地 managed Git Vault（受安全策略约束）。由共享 Daemon 的 snapshot worker 消费持久化变更批次，在一致性导出后提交 Git，保存 snapshot/batch ↔ commit ↔ page revision/evidence 映射。Git 不直接负责 SQLite/Neo4j/RAG 事务；部分失败通过幂等任务和 reconciliation 恢复。Git proposal、import、restore 都必须经授权 API，产生新知识修订并按影响范围协调索引和关系。远程默认关闭，Git 历史不能绕过来源 ACL；Git 不替代原文、SQLite、Neo4j 的协调备份。详见 [14 Git-backed Wiki](14-git-backed-wiki.md) 和 [ADR-0003](adr/0003-git-backed-wiki.md)。
