@@ -14,20 +14,35 @@ def has_text(value):
     return isinstance(value, str) and bool(value.strip())
 
 
-def validate_resolution(report, notes, issues):
-    if not has_text(report.get("summary")) or not isinstance(report.get("gaps"), list):
-        raise ValueError("resolution.json: include a search summary and a gaps list")
+def gap_records(report, name):
+    gaps = report.get("gaps")
+    if not isinstance(gaps, list):
+        raise ValueError(f"{name}: expected a gaps list")
+    records = {}
+    for gap in gaps:
+        if not isinstance(gap, dict) or not has_text(gap.get("id")):
+            raise ValueError(f"{name}: each gap needs an ID and a question")
+        gap_id = gap["id"]
+        if gap_id in records or not has_text(gap.get("question")):
+            raise ValueError(f"{name}: each gap needs a unique ID and a question")
+        records[gap_id] = gap
+    return records
 
-    seen = set()
-    for gap in report["gaps"]:
-        if not isinstance(gap, dict):
-            raise ValueError("resolution.json: each gap must be an object")
-        gap_id = gap.get("id")
-        if not has_text(gap_id) or gap_id in seen:
-            raise ValueError("resolution.json: each gap needs a unique ID")
-        seen.add(gap_id)
-        if not all(has_text(gap.get(field)) for field in ("question", "finding")):
-            raise ValueError(f"{gap_id}: record the question and finding")
+
+def validate_resolution(extraction, report, notes, issues):
+    raised = gap_records(extraction, "extraction.json")
+    resolved = gap_records(report, "resolution.json")
+    if not has_text(report.get("summary")):
+        raise ValueError("resolution.json: include a nonempty search summary")
+    for gap_id, gap in raised.items():
+        if gap_id not in resolved:
+            raise ValueError(f"{gap_id}: extracted gap has no Resolver outcome")
+        if gap["question"].strip() != resolved[gap_id]["question"].strip():
+            raise ValueError(f"{gap_id}: keep the question from the extraction record")
+
+    for gap_id, gap in resolved.items():
+        if not has_text(gap.get("finding")):
+            raise ValueError(f"{gap_id}: record the finding")
         status = gap.get("status")
         checked = gap.get("checked_sources")
         if not isinstance(checked, list) or not all(
@@ -56,7 +71,7 @@ def validate_resolution(report, notes, issues):
 
 
 def validate_analysis(plan, report):
-    for field in ("manifest_sha256", "resolution_sha256"):
+    for field in ("manifest_sha256", "extraction_sha256", "resolution_sha256", "issues_sha256"):
         if report.get(field) != plan[field]:
             raise ValueError(f"analysis.json: stale or missing {field}")
 

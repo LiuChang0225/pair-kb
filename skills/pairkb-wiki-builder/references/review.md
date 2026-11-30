@@ -1,12 +1,29 @@
 # Resolve gaps and check original sources
 
-Use a unique lowercase build ID such as `review-drive-a-02`. Put the two JSON records in `.pairkb/reviews/<build-id>/`. Keep them local. Include publishable conflict and coverage summaries in `issues.md`. Reuse the saved records to resume an interrupted build after checking that their input still applies.
+Use a unique lowercase build ID such as `review-drive-a-02`. Put the three JSON records in `.pairkb/reviews/<build-id>/`. Keep them local. Include publishable conflict and coverage summaries in `issues.md`. Reuse the saved records to resume an interrupted build after checking that their input still applies.
+
+## Extraction handoff
+
+Write `extraction.json` before running the Resolver. Include each material gap from extraction or an affected prior issue. Preserve the ID and wording through resolution. Use an empty list if extraction found no material gaps.
+
+```json
+{
+  "gaps": [
+    {
+      "id": "gap-operating-temperature",
+      "question": "Does the 23 °C air-gap limit apply at the elevated test temperature?"
+    }
+  ]
+}
+```
+
+For an in-progress batch from an earlier version, reconstruct its extraction record from the input and any unresolved issues, recheck the Resolver outcomes, then regenerate the plan and finalize the analysis. Published vaults remain readable.
 
 ## Resolver
 
 Read the proposed source notes and affected issues before writing a final topic page. For each material gap, start with the existing Wiki, then check relevant sources, alternate terminology, revisions, and primary records. An extraction conflict may reflect two parameters, different units, a different test condition, or a superseding approved revision. Record the reasoning and the evidence for deciding which case applies.
 
-Write `resolution.json` with a nonempty `summary` of the search and a `gaps` list. Use an empty list when the pass identifies no material gaps. Use full relative paths and hashes in real records.
+Write `resolution.json` with a nonempty `summary` of the search and a `gaps` list. Include all extracted gap IDs and questions, and add any new gaps found in this pass. Use full relative paths and hashes in real records.
 
 ```json
 {
@@ -43,6 +60,8 @@ The plan lists changed or activated source notes, Resolver citations, and claims
 ```json
 {
   "manifest_sha256": "MANIFEST_HASH",
+  "issues_sha256": "ISSUES_HASH",
+  "extraction_sha256": "EXTRACTION_HASH",
   "resolution_sha256": "RESOLUTION_HASH",
   "sources": {
     "sources/sensor-a-spec/HASH.md": {
@@ -66,4 +85,4 @@ The plan lists changed or activated source notes, Resolver citations, and claims
 }
 ```
 
-Run `lint --build` after final edits and before committing. It checks structural integrity, review coverage, evidence references, and superseded review records. The recorded original-source verification provides the factual check. If a revision, a note, a claim page, or the Resolver report changes, rerun the plan and check the affected records. Keep separate source limitations and missing inputs visible in the final Wiki.
+Run `lint --build` after final edits. Stage the managed files, then run `lint --build <build-id> --staged` before committing. It checks structural integrity, review coverage, evidence references, and superseded review records. The recorded original-source verification provides the factual check. If the manifest, issues, source notes, claim pages, or extraction and resolution records change, rerun the plan and check the affected records. Keep separate source limitations and missing inputs visible in the final Wiki.

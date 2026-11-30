@@ -18,7 +18,7 @@ python3 <skill-dir>/scripts/pairkb.py lint <vault>
 | `entities/`, `concepts/`, `synthesis/`, `comparisons/` | Knowledge pages with stable lowercase hyphenated slugs |
 | `issues.md` | Incomplete inputs, unresolved conflicts, ambiguous aliases and reviewed-page proposals |
 | `.pairkb/raw/<source-id>/<sha256>/original<ext>` | Managed original snapshots, ignored by Git |
-| `.pairkb/reviews/<build-id>/` | Local resolution and analysis records described in [review.md](review.md), ignored by Git |
+| `.pairkb/reviews/<build-id>/` | Local extraction, resolution and analysis records described in [review.md](review.md), ignored by Git |
 | `.pairkb/` | Local working files and build lock, ignored by Git |
 
 Use one writer per vault. After init, acquire a lock by creating the directory `.pairkb/build.lock` exclusively. Before using an existing unlocked vault, inspect the Git status. If a prior batch was interrupted, verify and resume it, or leave unrelated edits for their owner. Release the lock that you acquired on exit. Keep unpublished work visible in Git status.
@@ -61,5 +61,5 @@ Use `[历史]` for assertions scoped to an earlier version, with the version and
 ## Finish and recover
 
 - Use plain lint for structural diagnosis. To publish a build, run lint with its build ID. It also checks that current Resolver and Analyzer records cover the proposed changes. Verify meaning, exact locators, parse coverage and applicability by reading the originals during the separate Analyzer pass.
-- Leave a build in progress if a blocking error remains. After lint and source checks pass, stage only the managed Wiki files, `manifest.json` and `.gitignore`, then inspect the staged paths before making a local commit. For a dedicated vault without Git identity, supply `PairKB <pairkb@localhost>` for that commit. Keep the previous commit and source snapshots available for audit. Inspect a historical commit via `git show`. If the user requests changing current content to a prior version, restore it as a new change after checking references, without rewriting history.
+- Leave a build in progress if a blocking error remains. After lint and source checks pass, stage the managed Wiki files, `manifest.json` and `.gitignore`. Run lint with the build ID and `--staged` to verify the Git index contains the reviewed changes. Then make a local commit. For a dedicated vault without Git identity, supply `PairKB <pairkb@localhost>` for that commit. Keep the previous commit and source snapshots available for audit. Inspect a historical commit via `git show`. If the user requests changing current content to a prior version, restore it as a new change after checking references, without rewriting history.
 - For a vault backup, preserve the versioned Wiki, private raw snapshots, and any review records needed for audit together. Keep access scoped to approved readers. Restore both inputs before validating citations on another host.

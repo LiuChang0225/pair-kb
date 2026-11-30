@@ -41,7 +41,7 @@ def write_json(path, data):
 
 def git(root, *args, check=True):
     return subprocess.run(
-        ["git", "-C", str(root), *args], check=check, capture_output=True, text=True
+        ["git", "-C", str(root), *args], check=check, capture_output=True, encoding="utf-8"
     )
 
 
@@ -281,9 +281,31 @@ def check_claims(root, page, body, notes, anchors, errors):
     return claims
 
 
-def review_plan(root, data, notes, anchors, claims, resolution, resolution_path):
+def git_changes(root):
     status = git(root, "status", "--porcelain=v1", "-z", "--untracked-files=all", "--no-renames")
-    changed = {entry[3:] for entry in status.stdout.split("\0") if entry}
+    return {entry[3:]: entry[:2] for entry in status.stdout.split("\0") if entry}
+
+
+def check_staged(changes):
+    root_files = {".gitignore", "manifest.json", "index.md", "issues.md"}
+    staged = False
+    for path, status in sorted(changes.items()):
+        directory, separator, _ = path.partition("/")
+        managed = path in root_files or (
+            separator and directory in {"sources", *TOPIC_DIRS} and path.endswith(".md")
+        )
+        if managed:
+            if status[1] != " ":
+                raise ValueError(f"stage the reviewed version of {path}")
+            staged = True
+        elif status[0] not in {" ", "?"}:
+            raise ValueError(f"remove unrelated staged file from this publication: {path}")
+    if not staged:
+        raise ValueError("stage the reviewed Wiki changes before publication")
+
+
+def review_plan(root, data, notes, anchors, claims, resolution, report_paths, changes):
+    changed = changes.keys()
     ignored = git(
         root, "ls-files", "--others", "--ignored", "--exclude-standard", "-z", "--",
         "manifest.json", "index.md", "issues.md", "sources", *TOPIC_DIRS,
@@ -328,13 +350,17 @@ def review_plan(root, data, notes, anchors, claims, resolution, resolution_path)
     }
     return {
         "manifest_sha256": digest(covered_path(root, "manifest.json")),
-        "resolution_sha256": digest(resolution_path),
+        "issues_sha256": digest(covered_path(root, "issues.md")),
+        "extraction_sha256": digest(report_paths["extraction"]),
+        "resolution_sha256": digest(report_paths["resolution"]),
         "sources": sources,
         "pages": pages,
     }
 
 
-def lint(root, build=None, plan_only=False):
+def lint(root, build=None, plan_only=False, staged=False):
+    if staged and build is None:
+        raise ValueError("--staged requires --build")
     check_local_storage(root)
     data = manifest(root)
     errors = []
@@ -392,17 +418,23 @@ def lint(root, build=None, plan_only=False):
         if not SLUG.fullmatch(build):
             raise ValueError("build requires a lowercase slug")
         directory = f".pairkb/reviews/{build}"
-        require_git_ignored(root, f"{directory}/resolution.json")
-        require_git_ignored(root, f"{directory}/analysis.json")
-        resolution_path = covered_path(root, f"{directory}/resolution.json")
-        resolution = read_report(resolution_path)
-        validate_resolution(resolution, anchors, bodies["issues.md"])
-        plan = review_plan(root, data, notes, anchors, claims, resolution, resolution_path)
+        report_paths = {}
+        for name in ("extraction", "resolution", "analysis"):
+            relative = f"{directory}/{name}.json"
+            require_git_ignored(root, relative)
+            report_paths[name] = covered_path(root, relative)
+        extraction = read_report(report_paths["extraction"])
+        resolution = read_report(report_paths["resolution"])
+        validate_resolution(extraction, resolution, anchors, bodies["issues.md"])
+        changes = git_changes(root)
+        plan = review_plan(root, data, notes, anchors, claims, resolution, report_paths, changes)
         if plan_only:
             print(json.dumps(plan, ensure_ascii=False, indent=2))
             return 0
-        analysis_path = covered_path(root, f"{directory}/analysis.json")
-        validate_analysis(plan, read_report(analysis_path))
+        validate_analysis(plan, read_report(report_paths["analysis"]))
+        if staged:
+            check_staged(changes)
+            print("Staged Wiki files match the reviewed worktree")
         print(f"Review passed: {len(plan['sources'])} source notes, {len(plan['pages'])} claim pages")
     print(f"Lint passed: {len(notes)} source notes, {len(topics)} topic pages")
     return 0
@@ -424,6 +456,11 @@ def main():
                 "--build", required=command == "review-plan",
                 help="review record ID under .pairkb/reviews",
             )
+        if command == "lint":
+            command_parser.add_argument(
+                "--staged", action="store_true",
+                help="verify the Git index is ready to publish the reviewed build",
+            )
     args = parser.parse_args()
     root = args.vault.expanduser().resolve()
     try:
@@ -432,7 +469,10 @@ def main():
         elif args.command == "register":
             register(root, args.original, args.source_id, args.title, args.revision)
         else:
-            return lint(root, args.build, plan_only=args.command == "review-plan")
+            return lint(
+                root, args.build, plan_only=args.command == "review-plan",
+                staged=getattr(args, "staged", False),
+            )
     except subprocess.CalledProcessError as error:
         print(error.stderr.strip() or str(error), file=sys.stderr)
         return 1
