@@ -7,7 +7,7 @@ PAIR Knowledge 是 PAIR Harness 的原生知识工作台，以 **Cordis 原生�
 
 基于 [Tencent WeKnora](https://github.com/Tencent/WeKnora) 的成熟知识技术，保留 RAG、LLM Wiki、Neo4j Knowledge Graph / GraphRAG，去除重复的通用 Agent Runtime、Chat、Session、Skill 管理、Sandbox 和独立应用平台。
 
-**项目状态：产品与技术规格 v0.4 · 2026-11-28。当前仓库是需求基线，尚无可运行版本。以下架构图和命令均为目标设计。**
+**项目状态：产品与技术规格 v0.4 · 2026-11-28。本地 Wiki 建库 Skill 已可用。独立知识服务和 Cordis 插件仍处于设计阶段。**
 
 ## 产品形态
 
@@ -107,6 +107,12 @@ flowchart LR
 
 本地 Git 默认开启（受知识安全/保留策略约束），远程同步默认关闭。SQLite 仍是运行时权威数据源；Git 快照不是 RAG、Neo4j 和原始资料的完整备份。详细设计见 [Git-backed Wiki](docs/14-git-backed-wiki.md)。
 
+## 本地 Wiki 建库
+
+[PairKB Wiki Builder](skills/pairkb-wiki-builder/SKILL.md) 将本地资料编成带原文引用的 Markdown Wiki，支持增量导入、来源版本保留和引用校验。加载该 Skill 后，在支持 Agent Skills 的客户端调用 `$pairkb-wiki-builder`。本地建库脚本依赖 Python 3.9 或更新版本及 Git。
+
+> 用 `$pairkb-wiki-builder` 把这个目录里的规格书、DFMEA 和试验报告建成知识库，保留原文版本并校验关键引用。
+
 ## 计划中的使用方式
 
 **PAIR 用户**：安装 Knowledge Cordis 插件，选择或初始化 Profile、配置模型与 Neo4j、导入资料；在 PAIR Knowledge 浏览 Wiki、Graph、来源证据，并在 Agent 对话中选择知识范围。插件复用已有 daemon，不重复安装、建库或启动数据库。
@@ -142,7 +148,9 @@ pair-kb/
     cordis-plugin-knowledge/      # PAIR 原生插件
     knowledge-sdk/                # TypeScript API client
     knowledge-ui/                 # 原生工作台组件
-  skills/pair-knowledge/           # 通用 Agent 知识使用策略
+  skills/
+    pairkb-wiki-builder/          # 本地 Markdown Wiki 建库 Skill
+    pair-knowledge/               # 计划中的知识服务使用策略
   integrations/                   # Codex / Copilot / generic MCP
   packaging/                      # macOS / Windows / Linux
   tests/                          # 真实三引擎、多客户端及回归测试
@@ -194,4 +202,4 @@ WP0 是真实技术验证前置条件。独立运行的协议与数据边界先�
 - 原始文档及版本不可变，所有派生知识应可追溯；图谱推断与原文陈述、人工确认区分。
 - 真实部署、模型、检索、Wiki、Neo4j 和多客户端测试优先；禁止将 mock 或 UI 示例视为已交付。
 
-当前仅有文档及设计，尚未编译、运行或完成插件接入。WeKnora Lite 的组合兼容性、现有 PAIR Cordis 宿主 API、外部 Agent 具体版本的注册方式及平台打包均待验证。上游许可证须保留；本项目许可证尚未选定。
+当前已提供本地 Wiki 建库 Skill。知识服务和 Cordis 插件仍处于设计阶段。WeKnora Lite 的组合兼容性、现有 PAIR Cordis 宿主 API、外部 Agent 具体版本的注册方式及平台打包均待验证。上游许可证须保留；本项目许可证尚未选定。

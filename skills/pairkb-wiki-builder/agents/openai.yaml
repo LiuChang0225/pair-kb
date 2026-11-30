@@ -1,0 +1,13 @@
+interface:
+  display_name: PairKB Wiki Builder
+  short_description: Build a source-traceable Markdown knowledge wiki
+  default_prompt: 用 $pairkb-wiki-builder 把这批工程资料建成可追溯的 Markdown 知识库，并运行建库验收。
+  icon_small: assets/icon.svg
+  icon_large: assets/icon.svg
+policy:
+  products:
+  - chatgpt
+  - codex
+  - api
+  - atlas
+  allow_implicit_invocation: true

@@ -1,0 +1,8 @@
+# PAIR integration
+
+- Treat the deployed Provider or knowledge tools as the authority for a live PAIR knowledge base. Discover actual permissions and supported operations before using them. PairKB product plans and upstream WeKnora routes describe possible integrations. Verify the installed interface and its responses.
+- Reuse DocReader if the integration is available, supported, and the target's data policy permits it. Preserve its output and page or section mappings where available. Use source-appropriate parsing or OCR when it is unavailable. Record the parser used, validation coverage, and any unavailable locators.
+- Preserve the provider's knowledge base, document, version, chunk and locator IDs when available. Resolve citations through provider tools and inspect their actual source. Use the provider's source import and review/writeback capabilities if present, checking returned IDs and completion state. If Wiki compilation is asynchronous, wait for the requested build, then verify an actual page and evidence lookup.
+- For a file-based delivery, use the standalone vault contract. Treat it as an independent working copy or export. Keep the service as the authority for any live content, and use only supported imports or writeback proposals to transfer changes.
+- Treat Markdown page links as Wiki navigation. Use a working knowledge graph service for entity-relation queries when the request calls for it. Preserve relation type, direction and direct evidence independently from page links.
+- Share source-backed outputs only within the target's data scope. Page excerpts and summaries inherit the sensitivity of the originals. Use synthetic or authorized samples for integration tests.

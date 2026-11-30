@@ -1,0 +1,364 @@
+#!/usr/bin/env python3
+"""Create a local PairKB vault, register immutable originals, and check the Wiki."""
+
+import argparse
+import hashlib
+import json
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+from urllib.parse import unquote, urlsplit
+
+
+TOPIC_DIRS = ("entities", "concepts", "synthesis", "comparisons")
+SLUG = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
+SHA256 = re.compile(r"[0-9a-f]{64}")
+READY = "ready"
+LINK = re.compile(r"\[[^\]\n]+\]\(\s*(<[^>\n]+>|[^\s)]+)(?:[ \t]+\"[^\"\n]*\")?\)")
+HEADING = re.compile(r"^#{1,6} (ev-[a-z0-9]+(?:-[a-z0-9]+)*)\s*$", re.MULTILINE)
+CLAIM = re.compile(r"^\s*-\s+\[(事实|推断|历史|冲突)\]\s+(.+)$")
+LOCATOR = re.compile(r"^- Locator:\s+(\S.*)$", re.MULTILINE)
+EXCERPT = re.compile(r"^- (?:Excerpt|Paraphrase):\s+(\S.*)$", re.MULTILINE)
+IGNORED_RAW = ".pairkb/raw/"
+
+
+def write_json(path, data):
+    with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as temporary:
+        temporary_path = Path(temporary.name)
+        try:
+            content = json.dumps(data, ensure_ascii=False, indent=2, sort_keys=True) + "\n"
+            temporary.write(content.encode("utf-8"))
+            temporary.close()
+            temporary_path.replace(path)
+        finally:
+            temporary_path.unlink(missing_ok=True)
+
+
+def git(root, *args, check=True):
+    return subprocess.run(
+        ["git", "-C", str(root), *args], check=check, capture_output=True, text=True
+    )
+
+
+def covered_path(root, relative):
+    path = root / relative
+    resolved = path.resolve()
+    if not resolved.is_relative_to(root):
+        raise ValueError(f"path escapes vault: {relative}")
+    if path != resolved:
+        raise ValueError(f"use a direct vault path: {relative}")
+    return path
+
+
+def initialize(root):
+    root.mkdir(parents=True, exist_ok=True)
+    if any(root.iterdir()):
+        raise ValueError(f"init requires an empty destination: {root}")
+    git(root, "init", "--quiet")
+    (root / ".gitignore").write_text("/.pairkb/\n", encoding="utf-8")
+    (root / ".pairkb").mkdir()
+    for directory in ("sources", *TOPIC_DIRS):
+        (root / directory).mkdir()
+    (root / "index.md").write_text("# Knowledge index\n", encoding="utf-8")
+    (root / "issues.md").write_text("# Open issues and coverage\n", encoding="utf-8")
+    write_json(root / "manifest.json", {"schema_version": 1, "sources": {}})
+    print(f"Initialized {root}")
+
+
+def manifest(root):
+    data = json.loads(covered_path(root, "manifest.json").read_text(encoding="utf-8"))
+    if not isinstance(data, dict) or data.get("schema_version") != 1:
+        raise ValueError("unsupported vault schema")
+    if not isinstance(data.get("sources"), dict):
+        raise ValueError("manifest requires a sources object")
+    return data
+
+
+def digest(path):
+    result = hashlib.sha256()
+    with path.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            result.update(chunk)
+    return result.hexdigest()
+
+
+def raw_relative(source_id, version, name):
+    extension = Path(name).suffix.lower()
+    if not re.fullmatch(r"\.[a-z0-9]{1,16}", extension):
+        extension = ""
+    return f"{IGNORED_RAW}{source_id}/{version}/original{extension}"
+
+
+def source_note(source_id, version):
+    return f"sources/{source_id}/{version}.md"
+
+
+def check_local_storage(root):
+    if not (root / ".git").is_dir():
+        raise ValueError("vault must have its own local Git repository")
+    if git(root, "ls-files", "--", ".pairkb").stdout:
+        raise ValueError("private .pairkb files are tracked or staged in Git")
+    result = git(root, "check-ignore", "--quiet", ".pairkb/raw/probe", check=False)
+    if result.returncode:
+        raise ValueError("Git must ignore the private .pairkb folder")
+
+
+def register(root, original, source_id, title, revision):
+    if not SLUG.fullmatch(source_id) or not title.strip() or not revision.strip():
+        raise ValueError("register requires a lowercase source slug, title and revision")
+    original = original.expanduser().resolve(strict=True)
+    if not original.is_file():
+        raise ValueError("original must be a file")
+    if original.is_relative_to(root):
+        raise ValueError("register originals from outside the vault")
+    check_local_storage(root)
+    private = covered_path(root, ".pairkb")
+    private.mkdir(exist_ok=True)
+    lock = covered_path(root, ".pairkb/register.lock")
+    try:
+        lock.mkdir()
+    except FileExistsError as exc:
+        raise ValueError("a source registration is already active") from exc
+    try:
+        register_locked(root, private, original, source_id, title, revision)
+    finally:
+        lock.rmdir()
+
+
+def register_locked(root, private, original, source_id, title, revision):
+    data = manifest(root)
+    with tempfile.TemporaryDirectory(dir=private) as temporary:
+        copy = Path(temporary) / "original"
+        shutil.copyfile(original, copy)
+        version = digest(copy)
+        source = data["sources"].setdefault(
+            source_id, {"title": title, "current_version": None, "versions": {}}
+        )
+        if version in source["versions"]:
+            previous = covered_path(root, source["versions"][version]["original"])
+            if not previous.is_file() or digest(previous) != version:
+                raise ValueError(f"existing snapshot is missing or changed: {source_id}@{version}")
+            result = {"status": "unchanged", "version": version}
+        else:
+            relative = raw_relative(source_id, version, original.name)
+            snapshot = covered_path(root, relative)
+            snapshot.parent.mkdir(parents=True, exist_ok=True)
+            if snapshot.exists():
+                if not snapshot.is_file() or digest(snapshot) != version:
+                    raise ValueError(f"snapshot path contains other bytes: {relative}")
+            else:
+                copy.replace(snapshot)
+            source["versions"][version] = {
+                "name": original.name,
+                "original": relative,
+                "revision": revision,
+                "status": "pending",
+            }
+            write_json(root / "manifest.json", data)
+            result = {"status": "pending", "version": version}
+    result.update({"source_id": source_id, "note": source_note(source_id, version)})
+    print(json.dumps(result, ensure_ascii=False))
+
+
+def meaningful(data, key):
+    return isinstance(data.get(key), str) and bool(data[key].strip())
+
+
+def collect_sources(root, data, errors):
+    notes = {}
+    originals = {}
+    current_notes = set()
+    for source_id, source in data["sources"].items():
+        if not SLUG.fullmatch(source_id) or not isinstance(source, dict):
+            errors.append(f"invalid source ID or record: {source_id}")
+            continue
+        versions = source.get("versions")
+        current = source.get("current_version")
+        if not meaningful(source, "title") or not isinstance(versions, dict) or not versions:
+            errors.append(f"{source_id}: source requires a title and versions")
+            continue
+        if "current_version" not in source or (
+            current is not None and (not isinstance(current, str) or current not in versions)
+        ):
+            errors.append(f"{source_id}: unknown current version")
+            current = None
+        for version, record in versions.items():
+            label = f"{source_id}@{version}"
+            if not SHA256.fullmatch(version) or not isinstance(record, dict):
+                errors.append(f"{label}: invalid version")
+                continue
+            if not all(meaningful(record, key) for key in ("name", "revision", "original")):
+                errors.append(f"{label}: version requires name, revision and original")
+                continue
+            relative = raw_relative(source_id, version, record["name"])
+            if relative != record["original"]:
+                errors.append(f"{label}: unexpected original location")
+                continue
+            snapshot = covered_path(root, relative)
+            if not snapshot.is_file() or digest(snapshot) != version:
+                errors.append(f"{label}: original is missing or hash mismatches")
+            originals[relative] = label
+
+            status = record.get("status")
+            if status == READY:
+                note = source_note(source_id, version)
+                notes[note] = (relative, version == current)
+                if version == current:
+                    current_notes.add(note)
+            elif status != "blocked" or not meaningful(record, "issue"):
+                errors.append(f"{label}: finish registration as ready or blocked with an issue")
+            if version == current and status != READY:
+                errors.append(f"{label}: current version is not ready")
+    return notes, originals, current_notes
+
+
+def local_links(root, page, body, errors):
+    for match in LINK.finditer(body):
+        value = match[1].strip("<>")
+        try:
+            url = urlsplit(value)
+            if url.scheme or url.netloc:
+                continue
+            path = Path(unquote(url.path))
+            if path.is_absolute():
+                raise ValueError("absolute link")
+            target = (root / page).parent / path if url.path else root / page
+            resolved = target.resolve()
+            relative = resolved.relative_to(root).as_posix()
+            if Path(relative).parts[:1] == (".git",):
+                raise ValueError("Git internal path")
+            if not resolved.is_file():
+                errors.append(f"{page}: missing link target {value}")
+                continue
+            yield relative, unquote(url.fragment)
+        except ValueError:
+            errors.append(f"{page}: invalid local link {value}")
+
+
+def evidence_headings(page, body, errors):
+    headings = set()
+    matches = list(HEADING.finditer(body))
+    for position, match in enumerate(matches):
+        anchor = match[1]
+        if anchor in headings:
+            errors.append(f"{page}: repeated evidence anchor {anchor}")
+        end = matches[position + 1].start() if position + 1 < len(matches) else len(body)
+        section = body[match.end():end]
+        if not LOCATOR.search(section) or not EXCERPT.search(section):
+            errors.append(f"{page}#{anchor}: add a locator and excerpt or paraphrase")
+        headings.add(anchor)
+    if not headings:
+        errors.append(f"{page}: no evidence anchors")
+    return headings
+
+
+def check_claims(root, page, body, notes, anchors, errors):
+    found_claim = False
+    for line_number, line in enumerate(body.splitlines(), 1):
+        claim = CLAIM.match(line)
+        if not claim:
+            continue
+        found_claim = True
+        links = local_links(root, page, claim[2], errors=[])
+        evidence = {(path, anchor) for path, anchor in links if anchor in anchors.get(path, ())}
+        count = 2 if claim[1] == "冲突" else 1
+        if len(evidence) < count:
+            errors.append(f"{page}:{line_number}: needs {count} distinct evidence link(s)")
+        if claim[1] in {"事实", "推断"} and any(not notes[path][1] for path, _ in evidence):
+            errors.append(f"{page}:{line_number}: current claim references a noncurrent revision")
+
+    if page != "index.md" and not found_claim:
+        errors.append(f"{page}: add an evidence-backed claim")
+
+
+def lint(root):
+    check_local_storage(root)
+    data = manifest(root)
+    errors = []
+    notes, originals, current_notes = collect_sources(root, data, errors)
+    if not notes:
+        errors.append("no ready source notes")
+    topics = set()
+    for directory in TOPIC_DIRS:
+        for path in covered_path(root, directory).rglob("*.md"):
+            relative = path.relative_to(root).as_posix()
+            topics.add(relative)
+            if not SLUG.fullmatch(path.stem):
+                errors.append(f"{relative}: use a stable lowercase slug")
+    source_files = {
+        path.relative_to(root).as_posix()
+        for path in covered_path(root, "sources").rglob("*.md")
+    }
+    for relative in sorted(source_files - notes.keys()):
+        errors.append(f"{relative}: source note has no ready manifest version")
+
+    bodies = {}
+    for relative in sorted({"index.md", "issues.md", *notes, *topics}):
+        path = covered_path(root, relative)
+        if path.is_file():
+            bodies[relative] = path.read_text(encoding="utf-8")
+        else:
+            errors.append(f"{relative}: missing file")
+    anchors = {
+        note: evidence_headings(note, bodies[note], errors)
+        for note in notes
+        if note in bodies
+    }
+
+    for page, body in bodies.items():
+        links = set(local_links(root, page, body, errors))
+        for target, anchor in sorted(links):
+            if target.startswith(IGNORED_RAW) and target not in originals:
+                errors.append(f"{page}: link to unregistered original {target}")
+            if target in notes and anchor and anchor not in anchors.get(target, ()):
+                errors.append(f"{page}: unknown evidence anchor {target}#{anchor}")
+        if page in notes and notes[page][0] not in {target for target, _ in links}:
+            errors.append(f"{page}: link the exact original snapshot")
+        if page == "index.md":
+            for missing in sorted((current_notes | topics) - {target for target, _ in links}):
+                errors.append(f"index.md: missing link to {missing}")
+        if page in topics or page == "index.md":
+            check_claims(root, page, body, notes, anchors, errors)
+
+    if errors:
+        for error in errors:
+            print(error, file=sys.stderr)
+        return 1
+    print(f"Lint passed: {len(notes)} source notes, {len(topics)} topic pages")
+    return 0
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    commands = parser.add_subparsers(dest="command", required=True)
+    for command in ("init", "register", "lint"):
+        command_parser = commands.add_parser(command)
+        command_parser.add_argument("vault", type=Path)
+        if command == "register":
+            command_parser.add_argument("original", type=Path)
+            command_parser.add_argument("--source-id", required=True)
+            command_parser.add_argument("--title", required=True)
+            command_parser.add_argument("--revision", required=True)
+    args = parser.parse_args()
+    root = args.vault.expanduser().resolve()
+    try:
+        if args.command == "init":
+            initialize(root)
+        elif args.command == "register":
+            register(root, args.original, args.source_id, args.title, args.revision)
+        else:
+            return lint(root)
+    except subprocess.CalledProcessError as error:
+        print(error.stderr.strip() or str(error), file=sys.stderr)
+        return 1
+    except (OSError, ValueError, KeyError, TypeError) as error:
+        print(error, file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
