@@ -53,6 +53,7 @@ After organizing the verified Wiki, recheck any changed meaning, scope, value, o
 ```text
 python3 <skill-dir>/scripts/pairkb.py review-plan <vault> --build <build-id>
 python3 <skill-dir>/scripts/pairkb.py lint <vault> --build <build-id>
+python3 <skill-dir>/scripts/pairkb.py publish <vault> --build <build-id>
 ```
 
 The plan lists changed or activated source notes, Resolver citations, and claims on modified pages or pages that cite changed notes. It reports the expected hashes and the snapshot path for each source. Use it to finalize `analysis.json`. Fill the findings from the actual review. Replace the placeholders, preserve the exact hashes and keys, and use relative evidence references from the plan.
@@ -85,4 +86,4 @@ The plan lists changed or activated source notes, Resolver citations, and claims
 }
 ```
 
-Run `lint --build` after final edits. Stage the managed files, then run `lint --build <build-id> --staged` before committing. It checks structural integrity, review coverage, evidence references, and superseded review records. The recorded original-source verification provides the factual check. If the manifest, issues, source notes, claim pages, or extraction and resolution records change, rerun the plan and check the affected records. Keep separate source limitations and missing inputs visible in the final Wiki.
+Run `lint --build` after final edits. Stage the managed files and use `publish` for the final check and commit. You can also run `lint --build <build-id> --staged` to diagnose staged changes. The gate checks structural integrity, review coverage, evidence references, and superseded review records. The recorded original-source verification provides the factual check. If the manifest, issues, source notes, claim pages, or extraction and resolution records change, rerun the plan and check the affected records. Keep separate source limitations and missing inputs visible in the final Wiki.

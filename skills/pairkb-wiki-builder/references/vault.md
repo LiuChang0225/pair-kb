@@ -5,9 +5,11 @@
 Use Python 3.9+ and Git. Run the script from the skill directory by absolute path, substituting the vault path and original.
 
 ```text
+python3 <skill-dir>/scripts/pairkb.py --version
 python3 <skill-dir>/scripts/pairkb.py init <vault>
 python3 <skill-dir>/scripts/pairkb.py register <vault> <original> --source-id sensor-a-spec --title "Sensor A specification" --revision B
 python3 <skill-dir>/scripts/pairkb.py lint <vault>
+python3 <skill-dir>/scripts/pairkb.py publish <vault> --build <build-id>
 ```
 
 | Path | Purpose |
@@ -25,7 +27,7 @@ Use one writer per vault. After init, acquire a lock by creating the directory `
 
 ## Source manifest
 
-Registration records original name, path, revision and status `pending`, and returns its full hash. While assigning IDs, check the existing manifest for duplicate copies of the same document. Dates in revision labels are permitted when they come from the source. Preserve the user-visible revision label alongside the precise hash. Never rewrite an existing snapshot or version note. Append verified evidence using new anchor IDs to an existing note if needed, retaining earlier anchor meanings and locators. For completed processing, edit the version record:
+Registration records original name, path, revision and status `pending`, and returns its full hash. While assigning IDs, check the existing manifest for duplicate copies of the same document. Dates in revision labels are permitted when they come from the source. Preserve the user-visible revision label alongside the precise hash. Never rewrite an existing snapshot or version note. Append verified evidence starting at a new anchor heading. Preserve the content, identity, and locators of published original versions and their evidence notes. For completed processing, edit the version record:
 
 - Set `status` to `ready` when the evidence note is usable. Set `current_version` to its hash when confirmed to be the applicable revision. Keep historical versions and their notes.
 - For a usable subset, set `status` to `ready` and add an `issue` string describing gaps. Add the same coverage limitation to `issues.md`. Limit claims to inspected material.
@@ -61,5 +63,5 @@ Use `[历史]` for assertions scoped to an earlier version, with the version and
 ## Finish and recover
 
 - Use plain lint for structural diagnosis. To publish a build, run lint with its build ID. It also checks that current Resolver and Analyzer records cover the proposed changes. Verify meaning, exact locators, parse coverage and applicability by reading the originals during the separate Analyzer pass.
-- Leave a build in progress if a blocking error remains. After lint and source checks pass, stage the managed Wiki files, `manifest.json` and `.gitignore`. Run lint with the build ID and `--staged` to verify the Git index contains the reviewed changes. Then make a local commit. For a dedicated vault without Git identity, supply `PairKB <pairkb@localhost>` for that commit. Keep the previous commit and source snapshots available for audit. Inspect a historical commit via `git show`. If the user requests changing current content to a prior version, restore it as a new change after checking references, without rewriting history.
+- Leave a build in progress if a blocking error remains. After lint and source checks pass, stage the managed Wiki files, `manifest.json` and `.gitignore`. Run `publish` with the build ID. It checks the review records and staged file contents, then commits that exact tree to the local branch. It uses the configured Git identity or `PairKB <pairkb@localhost>` when no identity is configured. It records the build ID in the commit. Re-running a just-completed build with unchanged managed files returns its existing commit. Keep the previous commit and source snapshots available for audit. Inspect a historical commit via `git show`. If the user requests changing current content to a prior version, restore it as a new change after checking references, without rewriting history.
 - For a vault backup, preserve the versioned Wiki, private raw snapshots, and any review records needed for audit together. Keep access scoped to approved readers. Restore both inputs before validating citations on another host.

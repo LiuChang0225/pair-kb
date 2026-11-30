@@ -7,7 +7,7 @@ PAIR Knowledge 是 PAIR Harness 的原生知识工作台，以 **Cordis 原生�
 
 基于 [Tencent WeKnora](https://github.com/Tencent/WeKnora) 的成熟知识技术，保留 RAG、LLM Wiki、Neo4j Knowledge Graph / GraphRAG，去除重复的通用 Agent Runtime、Chat、Session、Skill 管理、Sandbox 和独立应用平台。
 
-**项目状态：产品与技术规格 v0.4 · 2026-11-28。本地 Wiki 建库 Skill 已可用。独立知识服务和 Cordis 插件仍处于设计阶段。**
+**项目状态：产品与技术规格 v0.4 · 2026-11-28。本地 Wiki 建库 Skill 已发布 v1.0。独立知识服务和 Cordis 插件仍处于设计阶段。**
 
 ## 产品形态
 
@@ -109,9 +109,11 @@ flowchart LR
 
 ## 本地 Wiki 建库
 
-[PairKB Wiki Builder](skills/pairkb-wiki-builder/SKILL.md) 将本地资料编成带原文引用的 Markdown Wiki，支持增量导入和来源版本保留。发布前先补查关键缺口，再回读原文核验，并检查复核记录是否覆盖本批变更。加载该 Skill 后，在支持 Agent Skills 的客户端调用 `$pairkb-wiki-builder`。本地建库脚本依赖 Python 3.9 或更新版本及 Git。
+[PairKB Wiki Builder v1.0](skills/pairkb-wiki-builder/SKILL.md) 将本地资料编成带原文引用的 Markdown Wiki，支持增量导入和来源版本保留。发布前先逐项补查缺口，再回读原文核验。`publish` 检查复核记录和 Git 暂存内容，并提交已核验的内容。加载该 Skill 后，在支持 Agent Skills 的客户端调用 `$pairkb-wiki-builder`。本地建库脚本依赖 Python 3.9 或更新版本及 Git。
 
 > 用 `$pairkb-wiki-builder` 把这个目录里的规格书、DFMEA 和试验报告建成知识库，保留原文版本并校验关键引用。
+
+回归测试使用合成资料和临时 Git 仓库。在仓库根目录运行 `python -m unittest discover -s tests -v`。用例覆盖首次发布、增量修订、旧版引用、漏审缺口、过期复核、暂存差异、换行转换和失败重试。
 
 ## 计划中的使用方式
 

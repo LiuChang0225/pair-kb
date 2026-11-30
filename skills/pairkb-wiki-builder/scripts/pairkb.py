@@ -15,6 +15,8 @@ from urllib.parse import unquote, urlsplit
 from review import read_report, validate_analysis, validate_resolution
 
 
+VERSION = "1.0.0"
+ROOT_FILES = {".gitignore", "manifest.json", "index.md", "issues.md"}
 TOPIC_DIRS = ("entities", "concepts", "synthesis", "comparisons")
 SLUG = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 SHA256 = re.compile(r"[0-9a-f]{64}")
@@ -71,7 +73,11 @@ def initialize(root):
 
 
 def manifest(root):
-    data = json.loads(covered_path(root, "manifest.json").read_text(encoding="utf-8"))
+    return parse_manifest(covered_path(root, "manifest.json").read_text(encoding="utf-8"))
+
+
+def parse_manifest(text):
+    data = json.loads(text)
     if not isinstance(data, dict) or data.get("schema_version") != 1:
         raise ValueError("unsupported vault schema")
     if not isinstance(data.get("sources"), dict):
@@ -286,15 +292,17 @@ def git_changes(root):
     return {entry[3:]: entry[:2] for entry in status.stdout.split("\0") if entry}
 
 
+def managed_path(path):
+    directory, separator, _ = path.partition("/")
+    return path in ROOT_FILES or bool(
+        separator and directory in {"sources", *TOPIC_DIRS} and path.endswith(".md")
+    )
+
+
 def check_staged(changes):
-    root_files = {".gitignore", "manifest.json", "index.md", "issues.md"}
     staged = False
     for path, status in sorted(changes.items()):
-        directory, separator, _ = path.partition("/")
-        managed = path in root_files or (
-            separator and directory in {"sources", *TOPIC_DIRS} and path.endswith(".md")
-        )
-        if managed:
+        if managed_path(path):
             if status[1] != " ":
                 raise ValueError(f"stage the reviewed version of {path}")
             staged = True
@@ -304,7 +312,56 @@ def check_staged(changes):
         raise ValueError("stage the reviewed Wiki changes before publication")
 
 
-def review_plan(root, data, notes, anchors, claims, resolution, report_paths, changes):
+def check_staged_tree(root, tree, files):
+    entries = git(root, "ls-tree", "-rz", tree).stdout.split("\0")
+    staged = {}
+    for entry in filter(None, entries):
+        metadata, path = entry.split("\t", 1)
+        if managed_path(path):
+            mode, kind, blob = metadata.split()
+            if kind != "blob" or mode not in {"100644", "100755"}:
+                raise ValueError(f"stage a regular file for {path}")
+            staged[path] = blob
+    if staged.keys() != files.keys():
+        difference = sorted(staged.keys() ^ files.keys())
+        raise ValueError(f"staged Wiki paths differ from the reviewed files: {', '.join(difference)}")
+
+    algorithm = "sha256" if len(tree) == 64 else "sha1"
+    for path, contents in files.items():
+        # Git's ordinary text conversion can normalize CRLF in the index.
+        accepted = set()
+        for data in (contents, contents.replace(b"\r\n", b"\n")):
+            blob = f"blob {len(data)}\0".encode("ascii") + data
+            accepted.add(hashlib.new(algorithm, blob).hexdigest())
+        if staged[path] not in accepted:
+            raise ValueError(f"staged contents differ from the reviewed file: {path}")
+
+
+def retained_sources(root, sources, bodies):
+    previous = git(root, "show", "HEAD:manifest.json", check=False)
+    earlier = parse_manifest(previous.stdout)["sources"] if previous.returncode == 0 else {}
+    for source_id, source in earlier.items():
+        current = sources.get(source_id, {}).get("versions", {})
+        for version, old in source["versions"].items():
+            record = current.get(version)
+            if record is None or any(record.get(key) != old.get(key) for key in ("original", "revision", "name")):
+                raise ValueError(f"{source_id}@{version}: retain every published original and its identity")
+            if old["status"] != READY:
+                continue
+            path = source_note(source_id, version)
+            if record["status"] != READY or path not in bodies:
+                raise ValueError(f"{path}: retain the published evidence note")
+            prior_note = git(root, "show", f"HEAD:{path}").stdout.rstrip()
+            proposed = bodies[path].rstrip()
+            if proposed == prior_note:
+                continue
+            prefix = prior_note + "\n"
+            if not proposed.startswith(prefix) or not HEADING.match(proposed[len(prefix):].lstrip()):
+                raise ValueError(f"{path}: preserve published evidence and append new anchors")
+    return earlier
+
+
+def review_plan(root, data, notes, anchors, claims, resolution, hashes, changes, bodies):
     changed = changes.keys()
     ignored = git(
         root, "ls-files", "--others", "--ignored", "--exclude-standard", "-z", "--",
@@ -314,8 +371,7 @@ def review_plan(root, data, notes, anchors, claims, resolution, report_paths, ch
     hidden = ignored_files & {"manifest.json", "index.md", "issues.md", *notes, *claims}
     if hidden:
         raise ValueError(f"Git must track the proposed vault files: {', '.join(sorted(hidden))}")
-    previous = git(root, "show", "HEAD:manifest.json", check=False)
-    prior_sources = json.loads(previous.stdout)["sources"] if previous.returncode == 0 else {}
+    prior_sources = retained_sources(root, data["sources"], bodies)
     activated = {
         source_note(source_id, source["current_version"])
         for source_id, source in data["sources"].items()
@@ -332,7 +388,7 @@ def review_plan(root, data, notes, anchors, claims, resolution, report_paths, ch
         cites_revised_note = any(ref.split("#", 1)[0] in revised_notes for ref in cited)
         if assertions and (page in changed or cites_revised_note):
             pages[page] = {
-                "sha256": digest(covered_path(root, page)),
+                "sha256": hashes[page],
                 "claims": assertions,
             }
             relevant_refs.update(cited)
@@ -343,26 +399,28 @@ def review_plan(root, data, notes, anchors, claims, resolution, report_paths, ch
     sources = {
         note: {
             "original": notes[note][0],
-            "sha256": digest(covered_path(root, note)),
+            "sha256": hashes[note],
             "anchors": sorted(expected),
         }
         for note, expected in sorted(source_anchors.items())
     }
     return {
-        "manifest_sha256": digest(covered_path(root, "manifest.json")),
-        "issues_sha256": digest(covered_path(root, "issues.md")),
-        "extraction_sha256": digest(report_paths["extraction"]),
-        "resolution_sha256": digest(report_paths["resolution"]),
+        "manifest_sha256": hashes["manifest.json"],
+        "issues_sha256": hashes["issues.md"],
+        "extraction_sha256": hashes["extraction.json"],
+        "resolution_sha256": hashes["resolution.json"],
         "sources": sources,
         "pages": pages,
     }
 
 
-def lint(root, build=None, plan_only=False, staged=False):
+def lint(root, build=None, plan_only=False, staged=False, tree=None):
     if staged and build is None:
         raise ValueError("--staged requires --build")
     check_local_storage(root)
-    data = manifest(root)
+    manifest_bytes = covered_path(root, "manifest.json").read_bytes()
+    files = {"manifest.json": manifest_bytes}
+    data = parse_manifest(manifest_bytes.decode("utf-8"))
     errors = []
     notes, originals, current_notes = collect_sources(root, data, errors)
     if not notes:
@@ -385,7 +443,8 @@ def lint(root, build=None, plan_only=False, staged=False):
     for relative in sorted({"index.md", "issues.md", *notes, *topics}):
         path = covered_path(root, relative)
         if path.is_file():
-            bodies[relative] = path.read_text(encoding="utf-8")
+            files[relative] = path.read_bytes()
+            bodies[relative] = files[relative].decode("utf-8").replace("\r\n", "\n").replace("\r", "\n")
         else:
             errors.append(f"{relative}: missing file")
     anchors = {
@@ -423,27 +482,71 @@ def lint(root, build=None, plan_only=False, staged=False):
             relative = f"{directory}/{name}.json"
             require_git_ignored(root, relative)
             report_paths[name] = covered_path(root, relative)
-        extraction = read_report(report_paths["extraction"])
-        resolution = read_report(report_paths["resolution"])
+        hashes = {path: hashlib.sha256(contents).hexdigest() for path, contents in files.items()}
+        extraction, hashes["extraction.json"] = read_report(report_paths["extraction"])
+        resolution, hashes["resolution.json"] = read_report(report_paths["resolution"])
         validate_resolution(extraction, resolution, anchors, bodies["issues.md"])
         changes = git_changes(root)
-        plan = review_plan(root, data, notes, anchors, claims, resolution, report_paths, changes)
+        plan = review_plan(root, data, notes, anchors, claims, resolution, hashes, changes, bodies)
         if plan_only:
             print(json.dumps(plan, ensure_ascii=False, indent=2))
             return 0
-        validate_analysis(plan, read_report(report_paths["analysis"]))
+        analysis, _ = read_report(report_paths["analysis"])
+        validate_analysis(plan, analysis)
         if staged:
             check_staged(changes)
+            files[".gitignore"] = covered_path(root, ".gitignore").read_bytes()
+            check_staged_tree(root, tree or git(root, "write-tree").stdout.strip(), files)
             print("Staged Wiki files match the reviewed worktree")
         print(f"Review passed: {len(plan['sources'])} source notes, {len(plan['pages'])} claim pages")
     print(f"Lint passed: {len(notes)} source notes, {len(topics)} topic pages")
     return 0
 
 
+def publish(root, build, message):
+    check_local_storage(root)
+    if not SLUG.fullmatch(build) or not message.strip():
+        raise ValueError("publish requires a lowercase build ID and a commit message")
+
+    branch = git(root, "symbolic-ref", "--quiet", "HEAD", check=False).stdout.strip()
+    head = git(root, "rev-parse", "--verify", "HEAD", check=False)
+    parent = head.stdout.strip() if head.returncode == 0 else None
+    trailer = f"PairKB-Build: {build}"
+    if parent:
+        previous_message = git(root, "show", "-s", "--format=%B", parent).stdout
+        if previous_message.rstrip().splitlines()[-1:] == [trailer]:
+            if any(managed_path(path) or status[0] not in {" ", "?"}
+                   for path, status in git_changes(root).items()):
+                raise ValueError(f"build {build} was published already; use a new build ID")
+            print(f"Already published {build}: {parent}")
+            return 0
+
+    tree = git(root, "write-tree").stdout.strip()
+    result = lint(root, build, staged=True, tree=tree)
+    if result:
+        return result
+    if git(root, "write-tree").stdout.strip() != tree:
+        raise ValueError("Git index changed during review; rerun publish")
+    identity = ()
+    if any(git(root, "var", f"GIT_{role}_IDENT", check=False).returncode
+           for role in ("AUTHOR", "COMMITTER")):
+        identity = ("-c", "user.name=PairKB", "-c", "user.email=pairkb@localhost")
+    parents = ("-p", parent) if parent else ()
+    commit = git(root, *identity, "commit-tree", tree, *parents, "-m", message, "-m", trailer).stdout.strip()
+    current_branch = git(root, "symbolic-ref", "--quiet", "HEAD", check=False).stdout.strip()
+    if current_branch != branch:
+        raise ValueError("Git branch changed during review; rerun publish")
+    git(root, "update-ref", "--no-deref", "-m", f"pairkb publish {build}",
+        branch or "HEAD", commit, parent or ("0" * len(tree)))
+    print(f"Published {build}: {commit}")
+    return 0
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--version", action="version", version=f"PairKB Wiki Builder {VERSION}")
     commands = parser.add_subparsers(dest="command", required=True)
-    for command in ("init", "register", "lint", "review-plan"):
+    for command in ("init", "register", "lint", "review-plan", "publish"):
         command_parser = commands.add_parser(command)
         command_parser.add_argument("vault", type=Path)
         if command == "register":
@@ -451,11 +554,13 @@ def main():
             command_parser.add_argument("--source-id", required=True)
             command_parser.add_argument("--title", required=True)
             command_parser.add_argument("--revision", required=True)
-        if command in {"lint", "review-plan"}:
+        if command in {"lint", "review-plan", "publish"}:
             command_parser.add_argument(
-                "--build", required=command == "review-plan",
+                "--build", required=command != "lint",
                 help="review record ID under .pairkb/reviews",
             )
+        if command == "publish":
+            command_parser.add_argument("-m", "--message", default="Publish reviewed Wiki")
         if command == "lint":
             command_parser.add_argument(
                 "--staged", action="store_true",
@@ -468,6 +573,8 @@ def main():
             initialize(root)
         elif args.command == "register":
             register(root, args.original, args.source_id, args.title, args.revision)
+        elif args.command == "publish":
+            return publish(root, args.build, args.message)
         else:
             return lint(
                 root, args.build, plan_only=args.command == "review-plan",

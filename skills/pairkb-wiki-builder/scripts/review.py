@@ -1,13 +1,15 @@
 """Validate resolution and source-review records against a proposed Wiki build."""
 
+import hashlib
 import json
 
 
 def read_report(path):
-    report = json.loads(path.read_text(encoding="utf-8"))
+    contents = path.read_bytes()
+    report = json.loads(contents.decode("utf-8"))
     if not isinstance(report, dict):
         raise ValueError(f"{path.name}: expected a JSON object")
-    return report
+    return report, hashlib.sha256(contents).hexdigest()
 
 
 def has_text(value):
