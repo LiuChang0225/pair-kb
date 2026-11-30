@@ -109,7 +109,7 @@ flowchart LR
 
 ## 本地 Wiki 建库
 
-[PairKB Wiki Builder](skills/pairkb-wiki-builder/SKILL.md) 将本地资料编成带原文引用的 Markdown Wiki，支持增量导入、来源版本保留和引用校验。加载该 Skill 后，在支持 Agent Skills 的客户端调用 `$pairkb-wiki-builder`。本地建库脚本依赖 Python 3.9 或更新版本及 Git。
+[PairKB Wiki Builder](skills/pairkb-wiki-builder/SKILL.md) 将本地资料编成带原文引用的 Markdown Wiki，支持增量导入和来源版本保留。发布前先补查关键缺口，再回读原文核验，并检查复核记录是否覆盖本批变更。加载该 Skill 后，在支持 Agent Skills 的客户端调用 `$pairkb-wiki-builder`。本地建库脚本依赖 Python 3.9 或更新版本及 Git。
 
 > 用 `$pairkb-wiki-builder` 把这个目录里的规格书、DFMEA 和试验报告建成知识库，保留原文版本并校验关键引用。
 

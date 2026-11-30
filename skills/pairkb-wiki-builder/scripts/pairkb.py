@@ -12,6 +12,8 @@ import sys
 import tempfile
 from urllib.parse import unquote, urlsplit
 
+from review import read_report, validate_analysis, validate_resolution
+
 
 TOPIC_DIRS = ("entities", "concepts", "synthesis", "comparisons")
 SLUG = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
@@ -101,9 +103,13 @@ def check_local_storage(root):
         raise ValueError("vault must have its own local Git repository")
     if git(root, "ls-files", "--", ".pairkb").stdout:
         raise ValueError("private .pairkb files are tracked or staged in Git")
-    result = git(root, "check-ignore", "--quiet", ".pairkb/raw/probe", check=False)
+    require_git_ignored(root, ".pairkb/raw/probe")
+
+
+def require_git_ignored(root, relative):
+    result = git(root, "check-ignore", "--quiet", relative, check=False)
     if result.returncode:
-        raise ValueError("Git must ignore the private .pairkb folder")
+        raise ValueError(f"Git must ignore the private path {relative}")
 
 
 def register(root, original, source_id, title, revision):
@@ -256,25 +262,79 @@ def evidence_headings(page, body, errors):
 
 
 def check_claims(root, page, body, notes, anchors, errors):
-    found_claim = False
+    claims = {}
     for line_number, line in enumerate(body.splitlines(), 1):
         claim = CLAIM.match(line)
         if not claim:
             continue
-        found_claim = True
         links = local_links(root, page, claim[2], errors=[])
         evidence = {(path, anchor) for path, anchor in links if anchor in anchors.get(path, ())}
+        claims[str(line_number)] = sorted(f"{path}#{anchor}" for path, anchor in evidence)
         count = 2 if claim[1] == "冲突" else 1
         if len(evidence) < count:
             errors.append(f"{page}:{line_number}: needs {count} distinct evidence link(s)")
         if claim[1] in {"事实", "推断"} and any(not notes[path][1] for path, _ in evidence):
             errors.append(f"{page}:{line_number}: current claim references a noncurrent revision")
 
-    if page != "index.md" and not found_claim:
+    if page != "index.md" and not claims:
         errors.append(f"{page}: add an evidence-backed claim")
+    return claims
 
 
-def lint(root):
+def review_plan(root, data, notes, anchors, claims, resolution, resolution_path):
+    status = git(root, "status", "--porcelain=v1", "-z", "--untracked-files=all", "--no-renames")
+    changed = {entry[3:] for entry in status.stdout.split("\0") if entry}
+    ignored = git(
+        root, "ls-files", "--others", "--ignored", "--exclude-standard", "-z", "--",
+        "manifest.json", "index.md", "issues.md", "sources", *TOPIC_DIRS,
+    )
+    ignored_files = set(ignored.stdout.split("\0"))
+    hidden = ignored_files & {"manifest.json", "index.md", "issues.md", *notes, *claims}
+    if hidden:
+        raise ValueError(f"Git must track the proposed vault files: {', '.join(sorted(hidden))}")
+    previous = git(root, "show", "HEAD:manifest.json", check=False)
+    prior_sources = json.loads(previous.stdout)["sources"] if previous.returncode == 0 else {}
+    activated = {
+        source_note(source_id, source["current_version"])
+        for source_id, source in data["sources"].items()
+        if source["current_version"]
+        and source["current_version"] != prior_sources.get(source_id, {}).get("current_version")
+    }
+
+    revised_notes = (changed | activated) & anchors.keys()
+    source_anchors = {note: anchors[note].copy() for note in revised_notes}
+    relevant_refs = {ref for gap in resolution["gaps"] for ref in gap["evidence"]}
+    pages = {}
+    for page, assertions in sorted(claims.items()):
+        cited = {ref for refs in assertions.values() for ref in refs}
+        cites_revised_note = any(ref.split("#", 1)[0] in revised_notes for ref in cited)
+        if assertions and (page in changed or cites_revised_note):
+            pages[page] = {
+                "sha256": digest(covered_path(root, page)),
+                "claims": assertions,
+            }
+            relevant_refs.update(cited)
+    for ref in relevant_refs:
+        note, anchor = ref.split("#", 1)
+        source_anchors.setdefault(note, set()).add(anchor)
+
+    sources = {
+        note: {
+            "original": notes[note][0],
+            "sha256": digest(covered_path(root, note)),
+            "anchors": sorted(expected),
+        }
+        for note, expected in sorted(source_anchors.items())
+    }
+    return {
+        "manifest_sha256": digest(covered_path(root, "manifest.json")),
+        "resolution_sha256": digest(resolution_path),
+        "sources": sources,
+        "pages": pages,
+    }
+
+
+def lint(root, build=None, plan_only=False):
     check_local_storage(root)
     data = manifest(root)
     errors = []
@@ -308,6 +368,7 @@ def lint(root):
         if note in bodies
     }
 
+    claims = {}
     for page, body in bodies.items():
         links = set(local_links(root, page, body, errors))
         for target, anchor in sorted(links):
@@ -321,12 +382,28 @@ def lint(root):
             for missing in sorted((current_notes | topics) - {target for target, _ in links}):
                 errors.append(f"index.md: missing link to {missing}")
         if page in topics or page == "index.md":
-            check_claims(root, page, body, notes, anchors, errors)
+            claims[page] = check_claims(root, page, body, notes, anchors, errors)
 
     if errors:
         for error in errors:
             print(error, file=sys.stderr)
         return 1
+    if build is not None:
+        if not SLUG.fullmatch(build):
+            raise ValueError("build requires a lowercase slug")
+        directory = f".pairkb/reviews/{build}"
+        require_git_ignored(root, f"{directory}/resolution.json")
+        require_git_ignored(root, f"{directory}/analysis.json")
+        resolution_path = covered_path(root, f"{directory}/resolution.json")
+        resolution = read_report(resolution_path)
+        validate_resolution(resolution, anchors, bodies["issues.md"])
+        plan = review_plan(root, data, notes, anchors, claims, resolution, resolution_path)
+        if plan_only:
+            print(json.dumps(plan, ensure_ascii=False, indent=2))
+            return 0
+        analysis_path = covered_path(root, f"{directory}/analysis.json")
+        validate_analysis(plan, read_report(analysis_path))
+        print(f"Review passed: {len(plan['sources'])} source notes, {len(plan['pages'])} claim pages")
     print(f"Lint passed: {len(notes)} source notes, {len(topics)} topic pages")
     return 0
 
@@ -334,7 +411,7 @@ def lint(root):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
-    for command in ("init", "register", "lint"):
+    for command in ("init", "register", "lint", "review-plan"):
         command_parser = commands.add_parser(command)
         command_parser.add_argument("vault", type=Path)
         if command == "register":
@@ -342,6 +419,11 @@ def main():
             command_parser.add_argument("--source-id", required=True)
             command_parser.add_argument("--title", required=True)
             command_parser.add_argument("--revision", required=True)
+        if command in {"lint", "review-plan"}:
+            command_parser.add_argument(
+                "--build", required=command == "review-plan",
+                help="review record ID under .pairkb/reviews",
+            )
     args = parser.parse_args()
     root = args.vault.expanduser().resolve()
     try:
@@ -350,7 +432,7 @@ def main():
         elif args.command == "register":
             register(root, args.original, args.source_id, args.title, args.revision)
         else:
-            return lint(root)
+            return lint(root, args.build, plan_only=args.command == "review-plan")
     except subprocess.CalledProcessError as error:
         print(error.stderr.strip() or str(error), file=sys.stderr)
         return 1
