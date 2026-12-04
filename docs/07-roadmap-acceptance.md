@@ -2,14 +2,14 @@
 
 状态：规划，所有执行结果待验证。需求 ID 见 [产品规格](01-product-spec.md)。
 
-v0.3 调整：保留此前 WP0 三引擎验证、统一知识模型、UI 与生命周期需求，将独立知识服务和多 Agent 共享提升为基础架构要求。PAIR Knowledge 仍为首要产品，原生 UI/宿主契约可并行设计。
+v0.5：一套知识核心、两个入口、独立发布。WP1/WP2 与 WP3 可以并行，按 API 协议联调；PAIRNEW 的常规产品开发和发布不等待 WP1–WP5 完工。见 [ADR-0004](adr/0004-independent-delivery.md)。
 
 | 工作包 | 目标与交付物 | Gate |
 |---|---|---|
 | WP0 WeKnora Lite Capability Baseline | 锁定版本、真实构建、SQLite、RAG/Wiki/Neo4j、Parser/API、恢复及资源报告 | 真实测试与修订能力矩阵 |
 | WP1 Standalone Knowledge Core | Knowledge-only Core、API、CLI、Daemon、Profile、独立模型、精简依赖及服务端授权 | 无 PAIR 即能真实入库和使用三引擎；本地不依赖 Redis/PostgreSQL 或通用 Agent |
 | WP2 Universal Agent Integration | MCP STDIO Bridge、Streamable HTTP、Skill、客户端授权及配置模板 | Codex 和 GitHub Copilot 实际读取、检索与引用知识 |
-| WP3 PAIR Cordis Native Plugin | 原生 UI、Tools、SDK、Project、权限、引用、可选 Gateway、Integrations | 插件安装/启用/使用/停用完整生命周期，PAIR 首要产品工作台可用 |
+| WP3 PAIR Cordis Native Plugin | 原生 UI、Tools、SDK、Project、权限、引用、可选 Gateway、Integrations | 默认内置可用；启用、停用、重开与旧库引用在固定版本上通过 |
 | WP4 Unified Multi-client Knowledge | Canonical Entity、Wiki/Entity/Evidence 联动、受控图谱、增量、版本、写回、审批、Git-backed Wiki 快照/分支/恢复、并发和隔离 | 三客户端同一 Profile，正确维护知识及证据、退出不互相影响 |
 | WP5 Packaging & Release | 跨平台安装、校验、更新、兼容协议、诊断、Git Vault/Obsidian 导出、Tag、可选远程同步、备份/恢复 | 独立安装与插件安装复用同一内核和既有数据 |
 | WP6 Enterprise Knowledge | Remote Provider、Confluence、SharePoint、Polarion、企业 ACL、ReqPilotX、工程 Ontology/Skills | 相同 Provider 接入远程共享知识及真实权限 |
@@ -47,7 +47,7 @@ WP0 交付：实际构建命令、版本、API Contract、矩阵、样本及哈�
 | AC-12 | Evaluation | 用真实文档建立检索、Wiki、Graph 回归；提供证据及可重复步骤 |
 | AC-13 | Standalone | 无 PAIR 安装/启动情况下，独立模型配置完成真实入库、RAG、Wiki、Neo4j；CLI/API 可用 |
 | AC-14 | Universal Agents | 实际 Codex、Copilot MCP 注册及调用成功；CLI/MCP/PAIR 语义一致，来源可跳转 |
-| AC-15 | Cordis | 对齐真实宿主契约；安装、启用、使用、停用、升级；原生 UI/Tools/Project/引用 |
+| AC-15 | Cordis | 随 PAIRNEW 默认可见且不另装；启用/停用同步管理 UI、Tools、引用入口和该插件自身连接；升级后旧库与原文引用保持 |
 | AC-16 | Shared Daemon | 同 Profile 并发启动一实例，客户端退出不影响他人；双 Profile 隔离及客户端 grant |
 | AC-17 | Models | Standalone Provider、可选 PAIR Gateway、宿主退出降级、无静默回退、索引模型一致性 |
 | AC-18 | Distribution | 插件和独立安装复用数据与二进制；兼容握手、受控升级、凭证保护、备份/恢复 |

@@ -53,7 +53,7 @@ Reuse First：先确认上游是否已有、Lite 是否可运行、依赖及改�
 
 ### 产品形态与共享服务
 
-PAIR Knowledge 是首要产品，作为 PAIR Cordis 原生插件提供完整知识工作台及原生 Agent 工具。PAIR KB 同时作为独立本地服务，不需要 PAIR 安装或启动；Codex、GitHub Copilot 及其他 Agent 可通过 MCP、CLI、REST 访问。一个 Profile 的服务与数据默认共享，各客户端单独授权。Standalone Model Provider 保证脱离 PAIR 仍能处理知识；PAIR Gateway 仅是可选模型来源。企业共享服务为未来扩展。完整形态见 [09 Product Modes](09-product-modes.md)，宿主、服务与通用接口见 [10](10-cordis-plugin-spec.md)、[11](11-daemon-lifecycle.md)、[12](12-agent-integration.md)。
+PAIR Knowledge 是首要用户入口，由 PAIRNEW 随版本内置并默认启用 Cordis 原生插件，提供完整知识工作台及原生 Agent 工具；不要求另装插件或手动起服务。独立开发与发布边界见 [ADR-0004](adr/0004-independent-delivery.md)。PAIR KB 同时作为独立本地服务，不需要 PAIR 安装或启动；Codex、GitHub Copilot 及其他 Agent 可通过 MCP、CLI、REST 访问。一个 Profile 的服务与数据默认共享，各客户端单独授权。Standalone Model Provider 保证脱离 PAIR 仍能处理知识；PAIR Gateway 仅是可选模型来源。企业共享服务为未来扩展。完整形态见 [09 Product Modes](09-product-modes.md)，宿主、服务与通用接口见 [10](10-cordis-plugin-spec.md)、[11](11-daemon-lifecycle.md)、[12](12-agent-integration.md)。
 
 ### Library 与知识范围
 

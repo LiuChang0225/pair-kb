@@ -23,9 +23,9 @@
 - 上游未验证的路径与 API 是实施候选，不是保证可用的接口。先读取固定版本源码和实际响应。
 - 原文、Wiki、实体、关系及证据的权限要一致；禁止不受控的 Cypher 查询。
 
-## v0.3 双产品形态约束
+## 双入口与独立版本约束（v0.5）
 
-- PAIR Knowledge 的第一产品形态是 Cordis 原生插件。先读取实际 PAIR host 契约，插件安装、启用、使用、停用和卸载必须真实验收。
+- PAIR Knowledge 的第一产品形态是 Cordis 原生插件。插件随 PAIRNEW 固定版本打包、默认启用；按真实宿主契约验收首用、停用、重启和升级。PAIRNEW 不等待知识核心重构；详见 [ADR-0004](docs/adr/0004-independent-delivery.md)。
 - PAIR KB Core 同时是独立知识服务，不依赖 PAIR/Cordis/DSH/其他 Agent Runtime。独立安装后能实际运行三个引擎。
 - API、CLI、MCP 和 Cordis SDK 共享一个知识业务层。每 OS 用户、Data Home、Profile 默认一份 Daemon；并发启动加锁并验证身份，客户端退出不能终止其他客户端或任务。
 - Model Gateway 是可选适配器，不是独立 Core 的硬依赖。支持 Standalone Provider；不得静默切换模型或假定共享 Codex/Copilot 订阅额度。

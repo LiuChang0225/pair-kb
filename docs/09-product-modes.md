@@ -4,7 +4,7 @@
 
 ## 1. 一个内核，两种当前目标产品形态
 
-**PAIR Knowledge** 是首要产品，通过 Cordis 原生插件安装于 PAIR：完整 Knowledge Workspace、Native Tools、项目知识范围、引用卡片、模型和权限适配、外部 Agent 接入管理。
+**PAIR Knowledge** 是首要产品，由 PAIRNEW 随版本打包并默认启用 Cordis 原生插件：完整 Knowledge Workspace、Native Tools、项目知识范围、引用卡片、模型和权限适配、外部 Agent 接入管理。
 
 **PAIR KB** 是独立产品：在不安装、不启动 PAIR 时亦能通过本地 Daemon、CLI、MCP、REST 和 Skill 完成导入、检索、Wiki、图谱、维护；不内置另一个 Agent Runtime。可选复用 UI 组件形成独立管理界面，非首版强制要求，也不是独立聊天应用。
 
@@ -23,8 +23,8 @@
 
 ## 2. 产品场景
 
-1. PAIR 用户安装插件，创建工程 Profile、设置模型、导入 PDF，RAG/Wiki/Graph 编译。关闭 PAIR 后，已启动的外部 Agent 继续读取知识；依赖 PAIR Gateway 的新模型任务按状态处理。
-2. 独立用户安装 PAIR KB，注册 Codex/Copilot MCP 或直接调用 CLI，不需要 PAIR。之后安装 PAIR 插件，复用已安装兼容二进制、Profile 和知识资产。
+1. PAIRNEW 用户打开内置知识库，创建工程 Profile、设置模型、导入 PDF，RAG/Wiki/Graph 编译。关闭 PAIR 后，已启动的外部 Agent 继续读取知识；依赖 PAIR Gateway 的新模型任务按状态处理。
+2. 独立用户安装 PAIR KB，注册 Codex/Copilot MCP 或直接调用 CLI，不需要 PAIR。之后使用 PAIRNEW 内置插件，复用已安装兼容二进制、Profile 和知识资产。
 3. 多 Agent 共享同一 Profile 的同一知识库，各自持有授权。Codex 新建知识提案，PAIR UI 查看与批准；无重复建库及索引。
 4. 后续企业用户将 PAIR/Codex 连接远程 Provider，不重写 Agent Tools 或知识模型。
 
@@ -62,7 +62,7 @@ docs/
 | 产物 | 发布方式 | 责任 |
 |---|---|---|
 | pairkb executable | GitHub Releases，后续平台包管理器 | 服务、CLI、MCP Bridge、诊断 |
-| Cordis Knowledge Plugin | PAIR 插件安装机制/Marketplace（待核对） | UI、工具、连接与模型权限适配 |
+| Cordis Knowledge Plugin | PAIRNEW 随产品封存固定版本；Marketplace 不作为前置 | UI、工具、连接与模型权限适配 |
 | knowledge-sdk | 独立版本化 TypeScript 包 | API 类型与客户端 |
 | knowledge-ui | 与 PAIR 前端兼容的组件包 | Library/Wiki/Graph 等 |
 | Knowledge Skill | 标准 Skill 包 | Agent 使用策略及证据规则 |
@@ -73,13 +73,13 @@ docs/
 
 ## 4. 安装与卸载规则
 
-PAIR 插件安装检测已有兼容 pairkb、Daemon、Profile；需要新装时经用户授权安装并引导配置。独立用户可仅安装二进制；插件及 CLI 使用共同 Data Home 与 Profile。插件卸载只移除宿主 UI、工具和自身客户端注册，不默认删除知识、凭证、Daemon 或停止其他客户端。显式清理数据另设危险操作，显示影响并确认。
+PAIRNEW 内置插件优先使用随产品审核交付、版本固定的 Core；检测到用户已授权的兼容实例时可复用，默认不要求安装、另起服务或填端口。独立用户可仅安装二进制；插件及 CLI 使用共同 Data Home 与 Profile。插件卸载只移除宿主 UI、工具和自身客户端注册，不默认删除知识、凭证、Daemon 或停止其他客户端。显式清理数据另设危险操作，显示影响并确认。
 
 升级不得在运行中不受控替换其他客户端正在使用的服务。遵循 [Daemon 生命周期](11-daemon-lifecycle.md) 的版本协议、锁、任务 drain 与迁移策略。
 
 ## 5. 首版优先级
 
-首版核心三引擎、统一证据、知识更新、PAIR 插件全生命周期与独立 Agent 接入均必须验收。独立后台内核、API、CLI、MCP 先建立，PAIR UI/宿主契约可并行规划。跨平台包装、更多分发渠道、企业集中部署按工作包渐进，不以首版 UI 或功能范围被降级为代价。
+首版核心三引擎、统一证据、知识更新、PAIR 插件全生命周期与独立 Agent 接入均必须验收。Core、独立入口与插件适配分工作包并行。Pair-KB 的开发、发布及其宿主迁移不阻塞 PAIRNEW 产品主线；按 [ADR-0004](adr/0004-independent-delivery.md) 固定验收过的版本。跨平台包装、更多分发渠道、企业集中部署按工作包渐进，不以首版 UI 或功能范围被降级为代价。
 
 详见 [Roadmap](07-roadmap-acceptance.md)、[Cordis Plugin](10-cordis-plugin-spec.md)、[Agent Integration](12-agent-integration.md) 和 [图集](13-architecture-diagrams.md)。
 

@@ -1,6 +1,6 @@
 # PAIR Knowledge · Cordis Native Plugin Specification
 
-状态：目标接口与验收规范；尚未读取 PAIR 现有 Cordis host manifest、服务注入及 UI 扩展契约。包名和接口名均为建议，不保证可直接用于当前宿主。
+状态：目标接口与验收规范；完整插件未交付。包名和接口名仍待联调确认。默认内置、独立发布及依赖方向见 [ADR-0004](adr/0004-independent-delivery.md)。
 
 ## 1. 插件定位
 
@@ -68,7 +68,7 @@ interface KnowledgeService {
 
 | 阶段 | 要求 |
 |---|---|
-| Install | 发现兼容 Core；用户许可后安装缺失二进制/依赖；验证校验和；不重建已存在 Profile |
+| Built-in delivery | 随 PAIRNEW 封存已验收插件和固定 Core；验证完整性、API 与 schema；默认启用，不需要另行下载或手工启动；不重建已有 Profile |
 | Enable | 检查 host 依赖；调用 ensureRunning(profile)；握手 API version、capabilities、grant；注册 UI 与工具 |
 | Running | 共享 API；重连及健康监控；按引擎状态动态开放工具；Project scope、引用与提案 |
 | Degraded | Core 不可用、Neo4j 或模型失联、版本不兼容分别显示；不要把不可用显示为空知识 |
@@ -84,7 +84,7 @@ interface KnowledgeService {
 
 ## 5. 验收
 
-- 插件能安装、启用、注册原生 Tools 和 UI、读取真实三引擎；使用已安装 Core 和原有数据。
+- 首次打开 PAIRNEW 即见内置 Knowledge，走真实三引擎；原生 Tools 和 UI 同一插件身份注册，不要求用户另行安装 Core。
 - 退出 PAIR 或停用插件时外部 Agent 仍能访问共享知识（按已授权能力）。
 - 重启插件发现同一 Profile，不产生第二套索引和 daemon；断线可重连。
 - Project 授权、引用定位、写回提案、版本冲突及审批真实执行。

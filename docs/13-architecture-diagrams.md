@@ -1,14 +1,14 @@
 # PAIR KB · Architecture Diagram Collection
 
-v0.3 目标架构。以下 Mermaid 图是可随 Git 维护的设计源，不是现有源码依赖图、运行截图或实测结果。GitHub 支持在 Markdown 中渲染 Mermaid。详细规格见各章节。
+v0.5 目标架构。以下 Mermaid 图是可随 Git 维护的设计源，不是现有源码依赖图、运行截图或实测结果。GitHub 支持在 Markdown 中渲染 Mermaid。详细规格见各章节。
 
 ## 1. One Core, Multiple Product Modes
 
 ```mermaid
 flowchart TB
-    subgraph Primary["Primary product: PAIR Knowledge"]
+    subgraph Primary["PAIRNEW release: pinned, enabled by default"]
         A["PAIR Native Knowledge Workspace"]
-        B["Cordis Plugin"]
+        B["Built-in Cordis Adapter"]
         A --> B
     end
     subgraph External["Standalone agent integrations"]
@@ -38,7 +38,7 @@ flowchart TB
     class K,R,W,G,U,P core
 ```
 
-PAIR 插件为首要产品；独立服务不依赖宿主。企业部署为未来扩展。
+箭头只从入口指向知识核心，核心不反向依赖 PAIRNEW。插件和独立服务在同一 Pair-KB 仓库开发；PAIRNEW 只固定已验收的版本，两边发版互不等待。企业部署为未来扩展。详见 [ADR-0004](adr/0004-independent-delivery.md)。
 
 ## 2. Shared Local Daemon
 

@@ -7,7 +7,9 @@ PAIR Knowledge 是 PAIR Harness 的原生知识工作台，以 **Cordis 原生�
 
 基于 [Tencent WeKnora](https://github.com/Tencent/WeKnora) 的成熟知识技术，保留 RAG、LLM Wiki、Neo4j Knowledge Graph / GraphRAG，去除重复的通用 Agent Runtime、Chat、Session、Skill 管理、Sandbox 和独立应用平台。
 
-**项目状态：产品与技术规格 v0.4 · 2026-11-28。本地 Wiki 建库 Skill 已发布 v1.0。独立知识服务和 Cordis 插件仍处于设计阶段。**
+**项目状态：双入口与独立交付规划 v0.5 · 2026-12-04。本地 Wiki 建库 Skill 已发布 v1.0；本仓库的独立服务与完整 Cordis 插件尚未交付。**
+
+本仓库维护知识核心和两个入口，独立开发与发版；PAIRNEW 固定引用验收通过的插件和运行时版本，不等待本仓库重构。详见 [ADR-0004](docs/adr/0004-independent-delivery.md)。
 
 ## 产品形态
 
@@ -117,7 +119,7 @@ flowchart LR
 
 ## 计划中的使用方式
 
-**PAIR 用户**：安装 Knowledge Cordis 插件，选择或初始化 Profile、配置模型与 Neo4j、导入资料；在 PAIR Knowledge 浏览 Wiki、Graph、来源证据，并在 Agent 对话中选择知识范围。插件复用已有 daemon，不重复安装、建库或启动数据库。
+**PAIRNEW 用户**：Knowledge 插件随产品打包、默认启用，不另行安装、起服务或填本地端口。进入知识库后选择或初始化 Profile，配置所需模型并导入资料；随后浏览 Wiki、图谱、原文证据，或在会话中引用。兼容的已有服务和知识资产通过正式授权复用。
 
 **外部 Agent 用户**：独立安装 PAIR KB 后，通过 CLI 初始化、启动、诊断及管理知识，再注册 MCP 或加载 Knowledge Skill。以下是规划命令，当前尚不可执行：
 
@@ -195,7 +197,7 @@ pair-kb/
 | WP5 | Packaging & Release：跨平台安装、版本兼容、升级、恢复、Git Vault 导出与可选远程同步 |
 | WP6 | Enterprise：远程共享服务、企业 Connector、工程知识 |
 
-WP0 是真实技术验证前置条件。独立运行的协议与数据边界先建立；PAIR 首要产品的 UI 和插件宿主契约可并行设计，不能被独立版开发降为附加功能。
+WP0 是复用上游模块的验收门槛，不是 PAIRNEW 产品开发的前置。独立 Core / API 与 Cordis 适配可基于同一合同并行开发；两条线分别发布，只有组合验收通过的固定版本才能进入 PAIRNEW。
 
 ## 工程原则与状态
 
