@@ -1,0 +1,27 @@
+from playwright.sync_api import sync_playwright
+from pathlib import Path
+import os
+p=Path(__file__).resolve().parent / 'index.html'
+out=p.parent / 'test-output'
+out.mkdir(exist_ok=True)
+with sync_playwright() as pw:
+ b=pw.chromium.launch(executable_path=os.getenv('CHROMIUM_PATH') or ('/usr/bin/chromium' if Path('/usr/bin/chromium').exists() else None),headless=True,args=['--no-sandbox'])
+ page=b.new_page(viewport={'width':1440,'height':900},device_scale_factor=1); errors=[]; page.on('pageerror',lambda e:errors.append(str(e)));page.set_content(p.read_text());page.wait_for_timeout(100)
+ print('initial',page.evaluate('prototypeMetrics()')); assert page.locator('h1').inner_text()=='轴向气隙（Air gap）';page.screenshot(path=str(out / 'wiki.png'))
+ page.locator('button[data-source="S03"]').first.click(); assert 'IRPS_ME_DesignSpec.pdf' in page.locator('#inspector').inner_text();assert 'C.2' in page.locator('#inspector').inner_text()
+ page.locator('#pageSearch').fill('电气角度');assert page.locator('#pageRows').inner_text().find('电气角度估计')>=0;page.locator('#pageRows button[data-page="angle"]').click();assert page.locator('h1').inner_text()=='电气角度估计';page.locator('button[data-act="back"]').click();assert page.locator('h1').inner_text()=='轴向气隙（Air gap）'
+ page.locator('button[data-act="edit"]').first.click();page.locator('#draftText').fill('合成提案测试');page.locator('[data-act="saveProposal"]').click();assert '待审阅提案' in page.locator('.article').inner_text();page.locator('[data-act="diff"]').first.click();assert '合成提案测试' in page.locator('#dialogBody').inner_text();page.keyboard.press('Escape');assert not page.locator('#dialog').is_visible()
+ page.locator('#graphNav').click();page.wait_for_timeout(150);print('graph initial',page.evaluate('prototypeMetrics()'));page.screenshot(path=str(out / 'graph.png'));assert page.evaluate('prototypeMetrics().graph.nodes')==18
+ page.locator('[data-mode="entity"]').click();page.wait_for_timeout(100);assert page.evaluate('prototypeMetrics().graph.edges')==28
+ page.locator('[data-edge-id="R15"]').focus();page.keyboard.press('Enter');assert '缺少直接证据' in page.locator('#inspector').inner_text()
+ page.locator('[data-edge-id="R10"]').focus();page.keyboard.press('Enter');assert '模型推断' in page.locator('#inspector').inner_text()
+ page.locator('[data-edge-id="R08"]').focus();page.keyboard.press('Enter');assert 'IRPS_GapSweep_DEMO.csv' in page.locator('#inspector').inner_text();page.screenshot(path=str(out / 'entity-evidence.png'))
+ page.locator('[data-node-id="gap"]').focus();page.keyboard.press('Enter');page.locator('[data-act="ego"]').last.click();page.wait_for_timeout(100);n=page.evaluate('prototypeMetrics().graph.nodes');assert n<18;page.locator('[data-act="expand"]').click();assert page.evaluate('prototypeMetrics().graph.nodes')>=n
+ page.locator('[data-act="global"]').click();page.wait_for_timeout(100);before=page.evaluate('prototypeMetrics().graph'); stage=page.locator('#graphstage').bounding_box();page.mouse.move(stage['x']+stage['width']*.5,stage['y']+stage['height']*.6);page.mouse.wheel(0,-300);page.wait_for_timeout(100);after=page.evaluate('prototypeMetrics().graph');assert after['viewport']['k']>before['viewport']['k'];print('zoom label pass',before['labelPasses'],after['labelPasses'])
+ # pan by synthetic pointer on root at a clear canvas corner, assert no new label passes
+ page.mouse.move(stage['x']+20,stage['y']+stage['height']/2);page.mouse.down();page.mouse.move(stage['x']+52,stage['y']+stage['height']/2+35,steps=5);page.mouse.up();page.wait_for_timeout(100); pan=page.evaluate('prototypeMetrics().graph');print('pan',after['viewport'],pan['viewport'],after['labelPasses'],pan['labelPasses']);assert pan['viewport']['x']!=after['viewport']['x'];assert pan['labelPasses']==after['labelPasses']
+ page.locator('[data-mode="evidence"]').click();page.wait_for_timeout(100);assert page.evaluate('prototypeMetrics().graph.nodes')==25;page.locator('#graphSearch').fill('公差链计算记录');page.locator('#graphSearch').press('Enter');assert 'IRPS_ToleranceStack.xlsx' in page.locator('#inspector').inner_text()
+ page.locator('#accept').click();page.locator('[data-demo="offline"]').click();assert '图谱服务不可用' in page.locator('.state').inner_text();page.locator('[data-act="wiki"]').click();assert page.locator('h1').is_visible();page.locator('#theme').click();assert page.locator('html').get_attribute('data-theme')=='dark';page.screenshot(path=str(out / 'wiki-dark.png'));page.locator('#accept').click();page.locator('[data-check="W01"]').check();assert page.locator('#checkcount').inner_text()=='1 / 10';page.keyboard.press('Escape')
+ phone=b.new_page(viewport={'width':390,'height':844},device_scale_factor=1,is_mobile=True,has_touch=True);phone.on('pageerror',lambda e:errors.append(str(e)));phone.set_content(p.read_text());phone.wait_for_timeout(100);phone.screenshot(path=str(out / 'mobile.png'));assert phone.evaluate('document.documentElement.scrollWidth <= innerWidth');phone.locator('[data-act="sidebar"]').click();assert phone.locator('#sidebar').is_visible();phone.locator('[data-page="angle"]').click();assert phone.locator('h1').inner_text()=='电气角度估计';assert not phone.locator('#sidebar').is_visible();phone.locator('#graphNav').click();phone.wait_for_timeout(150);assert phone.evaluate('prototypeMetrics().graph.nodes')==18;phone.screenshot(path=str(out / 'mobile-graph.png'));print('errors',errors);assert not errors
+ b.close()
+print('PASS: browser smoke test, desktop and 390px narrow viewport')

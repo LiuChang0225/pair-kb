@@ -153,3 +153,11 @@ Wiki / Version Control          [Local history] [main] [Tag baseline]
 ```
 
 以上是目标线框，非运行数据。左侧时间线按真实 commit/branch/tag，展示变更类别、提交者、时间、受影响页面数；中间查看实际文件及知识正文 Diff，支持定位来源；右侧展示 revision、batch、evidence、审阅与各引擎状态。支持 Knowledge Branch 提案、冲突与审批、基线 Tag、恢复预览、新版本提交、Obsidian Vault 导出。Settings / Integrations 提供本地 Git 状态、保留策略、远程地址/授权、同步/冲突/错误，默认不连接远程。历史访问与导出必须授权；无权访问的 Git 旧内容不得出现在 Diff、搜索、图谱或客户端响应中。不可把 Git commit 成功当作 RAG/Neo4j 恢复成功。详见 [14 Git-backed Wiki](14-git-backed-wiki.md)。
+
+## 12. Wiki / Graph 精细度专项验收基线（2026-12-08）
+
+参见 [源码级对标报告与独立 HTML 验收样板](acceptance/wiki-graph/README.md)。该基线使用合成工程知识数据，明确区分 GitHub 可见源码、本机待核查实现、历史验收及交互原型；不替代真实服务、正式签包及性能验收。实施时优先复用现有业务能力、WeKnora 算法与宿主共享组件，不重复建设。
+
+## 13. 全量知识库 UI/UX 验收基线（2026-12-08）
+
+[全量 Knowledge Workspace 交互验收样板与实施矩阵](acceptance/workspace/README.md) 将 Hub、Overview、Library、入库、Jobs、Wiki、Graph、Search / Retrieval Lab、Sources、History、Integrations 与 Settings 统一为一套工作台。保留 Wiki/Graph 专项样板和原有能力；合成资料、版本、证据和上下文共用稳定 ID。生产必须复用已有真实服务与宿主组件，在实际签包上执行 AC-01–20，不以离线 UI 测试代替真实功能验收。

@@ -1,0 +1,6 @@
+initial {'pages': 18, 'sources': 7, 'relations': 28, 'wikiLinks': 78, 'view': 'wiki', 'mode': 'wiki', 'scope': 'global', 'selected': None, 'edge': None, 'graph': None}
+graph initial {'pages': 18, 'sources': 7, 'relations': 28, 'wikiLinks': 78, 'view': 'graph', 'mode': 'wiki', 'scope': 'global', 'selected': 'gap', 'edge': None, 'graph': {'nodes': 18, 'edges': 78, 'labels': 18, 'labelPasses': 1, 'viewport': {'k': 0.8762038397540405, 'x': 421.17767430531364, 'y': 311.57767386815}}}
+zoom label pass 1 2
+pan {'k': 1.3852369269881262, 'x': 426.8640080012793, 'y': 256.2870748890435} {'k': 1.3852369269881262, 'x': 458.8640080012793, 'y': 291.2870748890435} 2 2
+errors []
+PASS: browser smoke test, desktop and 390px narrow viewport
