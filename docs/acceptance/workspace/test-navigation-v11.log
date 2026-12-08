@@ -1,0 +1,75 @@
+HTTP unavailable: Page.goto: net::ERR_BLOCKED_BY_ADMINISTRATOR at http://127.0.0.1:34121/index.html
+file URL unavailable: Page.goto: net::ERR_BLOCKED_BY_ADMINISTRATOR at file:///mnt/data/pairkb-navigation-v2/index.html
+PASS 1440 900 light hub
+PASS 1440 900 light overview
+PASS 1440 900 light library
+PASS 1440 900 light wiki
+PASS 1440 900 light graph
+PASS 1440 900 light search
+PASS 1440 900 light sources
+PASS 1440 900 light jobs
+PASS 1440 900 light versions
+PASS 1440 900 light integrations
+PASS 1440 900 light settings
+PASS context navigation and keyboard 1440 light
+PASS 1440 900 dark hub
+PASS 1440 900 dark overview
+PASS 1440 900 dark library
+PASS 1440 900 dark wiki
+PASS 1440 900 dark graph
+PASS 1440 900 dark search
+PASS 1440 900 dark sources
+PASS 1440 900 dark jobs
+PASS 1440 900 dark versions
+PASS 1440 900 dark integrations
+PASS 1440 900 dark settings
+PASS context navigation and keyboard 1440 dark
+PASS 1280 800 light hub
+PASS 1280 800 light overview
+PASS 1280 800 light library
+PASS 1280 800 light wiki
+PASS 1280 800 light graph
+PASS 1280 800 light search
+PASS 1280 800 light sources
+PASS 1280 800 light jobs
+PASS 1280 800 light versions
+PASS 1280 800 light integrations
+PASS 1280 800 light settings
+PASS context navigation and keyboard 1280 light
+PASS 1280 800 dark hub
+PASS 1280 800 dark overview
+PASS 1280 800 dark library
+PASS 1280 800 dark wiki
+PASS 1280 800 dark graph
+PASS 1280 800 dark search
+PASS 1280 800 dark sources
+PASS 1280 800 dark jobs
+PASS 1280 800 dark versions
+PASS 1280 800 dark integrations
+PASS 1280 800 dark settings
+PASS context navigation and keyboard 1280 dark
+PASS 390 844 light hub
+PASS 390 844 light overview
+PASS 390 844 light library
+PASS 390 844 light wiki
+PASS 390 844 light graph
+PASS 390 844 light search
+PASS 390 844 light sources
+PASS 390 844 light jobs
+PASS 390 844 light versions
+PASS 390 844 light integrations
+PASS 390 844 light settings
+PASS context navigation and keyboard 390 light
+PASS 390 844 dark hub
+PASS 390 844 dark overview
+PASS 390 844 dark library
+PASS 390 844 dark wiki
+PASS 390 844 dark graph
+PASS 390 844 dark search
+PASS 390 844 dark sources
+PASS 390 844 dark jobs
+PASS 390 844 dark versions
+PASS 390 844 dark integrations
+PASS 390 844 dark settings
+PASS context navigation and keyboard 390 dark
+PASS 66/66 responsive navigation cases; JS errors: []; load: set_content
