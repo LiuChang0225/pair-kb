@@ -1,0 +1,8 @@
+PASS library → wiki → source → graph relation → library
+PASS search, lab, context, client grant/revoke
+PASS import confirmation, failure/retry, pinned old revision intact
+PASS configuration validation, connector pause/resume, sync job
+PASS simulated review without published mutation
+PASS five-step wizard and KB isolation
+PASS HTML content load, dark mode, 390px narrow viewport
+PASS browser smoke test; JS errors: []

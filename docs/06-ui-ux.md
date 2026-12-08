@@ -157,3 +157,7 @@ Wiki / Version Control          [Local history] [main] [Tag baseline]
 ## 12. Wiki / Graph 精细度专项验收基线（2026-12-08）
 
 参见 [源码级对标报告与独立 HTML 验收样板](acceptance/wiki-graph/README.md)。该基线使用合成工程知识数据，明确区分 GitHub 可见源码、本机待核查实现、历史验收及交互原型；不替代真实服务、正式签包及性能验收。实施时优先复用现有业务能力、WeKnora 算法与宿主共享组件，不重复建设。
+
+## 13. 全量知识库 UI/UX 验收基线（2026-12-08）
+
+[全量 Knowledge Workspace 交互验收样板与实施矩阵](acceptance/workspace/README.md) 将 Hub、Overview、Library、入库、Jobs、Wiki、Graph、Search / Retrieval Lab、Sources、History、Integrations 与 Settings 统一为一套工作台。保留 Wiki/Graph 专项样板和原有能力；合成资料、版本、证据和上下文共用稳定 ID。生产必须复用已有真实服务与宿主组件，在实际签包上执行 AC-01–20，不以离线 UI 测试代替真实功能验收。
